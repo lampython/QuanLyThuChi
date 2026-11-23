@@ -1,9 +1,10 @@
-// Sổ Thu Chi - Service Worker v1.8.0 (Network-First Smart Auto-Update Architecture)
-const CACHE_NAME = 'sothuchi-offline-v1.8.0';
+// Sổ Thu Chi - Service Worker v1.8.1 (Network-First Smart Auto-Update Architecture)
+const CACHE_NAME = 'sothuchi-offline-v1.8.1';
 
 const OFFLINE_URLS = [
     '/',
     '/index.html',
+    '/giaodien1.html',
     '/manifest.json',
     '/favicon.ico',
     '/css/styles.css',

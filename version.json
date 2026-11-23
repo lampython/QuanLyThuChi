@@ -1,14 +1,13 @@
 {
-  "version": "1.8.0",
-  "build": 180,
+  "version": "1.8.1",
+  "build": 181,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-11-22T17:25:00+07:00",
+  "updatedAt": "2026-11-24T00:55:00+07:00",
   "features": [
-    "Tích hợp tính năng Quét Hóa Đơn & Bill AI (QuickPick Vision thế hệ mới)",
-    "Hỗ trợ ảnh chụp điện thoại (JPG, PNG, WEBP), file PDF đa trang và dán clipboard Ctrl+V",
-    "Trình xem Split-View tương tác cao: Phóng to/thu nhỏ, Kéo di chuyển, Xoay ảnh 90° và đối soát trực quan",
-    "Động cơ Math Self-Audit đối soát số học VND, chống nhầm dấu phẩy và trừ chiết khấu 2 lần",
-    "Tự động phân loại danh mục thông minh và lưu chi tiết từng món con (sub_items) vào Sổ Thu Chi",
-    "Xuất bảng kê hóa đơn đã quét thành file Excel (.xlsx) chuẩn kế toán 1-chạm"
+    "Nâng cấp toàn diện Giao Diện Chuẩn Apple iOS Mobile: Header 52px 1 hàng phẳng, Balance Card, Quick Action Bar 5 nút và Bottom Tabbar",
+    "TINH TÚY GHI ÂM TIẾNG VIỆT 1-CHẠM: Nút Micro Hero mở Quick Voice Sheet, Visualizer sóng âm nhấp nháy, tự động bóc tách NLP Thu/Chi, Số tiền, Danh mục và tự động lưu 3s",
+    "Bảo lưu giao diện cũ an toàn tuyệt đối tại giaodien1.html",
+    "Triệt tiêu hoàn toàn lỗi rớt icon trên header và trùng lặp nút bấm trên mobile",
+    "Tích hợp Quét Hóa Đơn & Bill AI (QuickPick Vision thế hệ mới)"
   ]
 }
