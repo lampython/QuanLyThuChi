@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sổ Thu Chi - Giao Diện Mới Chuẩn iOS (Test UI)</title>
+    
+    <!-- PWA & Mobile Meta Tags -->
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="libs/fontawesome.min.css">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --success: #059669;
+            --success-light: #ecfdf5;
+            --danger: #dc2626;
+            --danger-light: #fef2f2;
+            --warning: #d97706;
+            --warning-light: #fffbeb;
+            --purple: #7c3aed;
+            --purple-light: #f5f3ff;
+            --teal: #0d9488;
+            --teal-light: #f0fdfa;
+            
+            --bg-app: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --text-muted: #94a3b8;
+            --border-light: #f1f5f9;
+            --border-subtle: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+            --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+            --radius-card: 16px;
+            --radius-btn: 12px;
+            --safe-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            line-height: 1.4;
+            padding-bottom: calc(75px + var(--safe-bottom));
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* KHUNG CHỨA APP MOBILE GIẢ LẬP TRÊN DESKTOP */
+        .app-viewport {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #ffffff;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ==================== 1. HEADER 1 HÀNG DUY NHẤT (CHUẨN APPLE) ==================== */
+        .mobile-top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 52px;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .workspace-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f5f9;
+            border: 1px solid var(--border-subtle);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .workspace-pill:active {
+            transform: scale(0.96);
+            background: #e2e8f0;
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .period-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            padding: 5px 9px;
+            border-radius: 18px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .icon-btn-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-subtle);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 13px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.15s ease;
+        }
+
+        .icon-btn-circle:active {
+            transform: scale(0.94);
+            background: #f1f5f9;
+        }
+
+        .avatar-circle {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 12px;
+            border: none;
+        }
+
+        /* ==================== 2. THẺ TÀI CHÍNH TINH GỌN (BALANCE CARD) ==================== */
+        .main-content {
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .balance-overview-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-card);
+            padding: 16px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .balance-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .balance-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-sub);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .opening-balance-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-sub);
+            background: #f1f5f9;
+            border: 1px solid var(--border-subtle);
+            padding: 2px 7px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .balance-amount-display {
+            font-size: 26px;
+            font-weight: 800;
+            color: #2563eb;
+            letter-spacing: -0.5px;
+        }
+
+        .balance-amount-display.is-negative {
+            color: #2563eb;
+        }
+
+        .income-expense-mini-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .mini-stat-col {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mini-stat-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .mini-stat-icon.income {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .mini-stat-icon.expense {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .mini-stat-info {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .mini-stat-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--text-sub);
+            text-transform: uppercase;
+        }
+
+        .mini-stat-val {
+            font-size: 13.5px;
+            font-weight: 800;
+        }
+
+        .mini-stat-val.income { color: var(--success); }
+        .mini-stat-val.expense { color: var(--danger); }
+
+        /* ==================== 3. QUICK ACTION BAR (4 PHÍM TẮT TRÒN CHUẨN FINTECH) ==================== */
+        .quick-actions-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 10px 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .action-circle-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 10px;
+            transition: all 0.15s ease;
+        }
+
+        .action-circle-btn:active {
+            transform: scale(0.92);
+            background: #f1f5f9;
+        }
+
+        .action-circle-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+            transition: all 0.2s ease;
+        }
+
+        .action-circle-btn.btn-income .action-circle-icon {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+        }
+
+        .action-circle-btn.btn-expense .action-circle-icon {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: #ffffff;
+        }
+
+        .action-circle-btn.btn-scan .action-circle-icon {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+        }
+
+        .action-circle-btn.btn-debt .action-circle-icon {
+            background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+            color: #ffffff;
+        }
+
+        .action-circle-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+
+        /* ==================== 4. DANH SÁCH GIAO DỊCH (INSET GROUPED LIST CHUẨN IOS) ==================== */
+        .transactions-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tx-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px;
+        }
+
+        .tx-section-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tx-count-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-sub);
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        /* THANH TÌM KIẾM TINH GỌN 1 HÀNG */
+        .tx-filter-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .search-box-mini {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box-mini i {
+            position: absolute;
+            left: 11px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .search-box-mini input {
+            width: 100%;
+            height: 36px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            background: #ffffff;
+            padding-left: 32px;
+            padding-right: 10px;
+            font-size: 12.5px;
+            font-family: inherit;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-box-mini input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .filter-select-mini {
+            height: 36px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            background: #ffffff;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* KHỐI NHÓM GIAO DỊCH INSET GROUP CHUẨN IOS */
+        .tx-group-card {
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tx-group-date-header {
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-sub);
+            letter-spacing: 0.3px;
+        }
+
+        .tx-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 12px;
+            border-bottom: 1px solid var(--border-light);
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+
+        .tx-item-row:last-child {
+            border-bottom: none;
+        }
+
+        .tx-item-row:active {
+            background: #f8fafc;
+        }
+
+        .tx-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .tx-category-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .tx-item-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .tx-item-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tx-item-meta {
+            font-size: 11px;
+            color: var(--text-sub);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tx-subitems-tag {
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .tx-item-right {
+            text-align: right;
+            flex-shrink: 0;
+            padding-left: 8px;
+        }
+
+        .tx-item-amount {
+            font-size: 14.5px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+        }
+
+        .tx-item-amount.expense {
+            color: #0f172a;
+        }
+
+        .tx-item-amount.income {
+            color: var(--success);
+        }
+
+        .tx-item-time {
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+
+        /* ==================== 5. THANH ĐIỀU HƯỚNG ĐÁY (BOTTOM TABBAR CHUẨN IOS) ==================== */
+        .ios-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 480px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border-subtle);
+            padding: 6px 12px calc(6px + var(--safe-bottom));
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            z-index: 90;
+        }
+
+        .nav-tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            cursor: pointer;
+            padding: 4px 8px;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .nav-tab-item.active {
+            color: var(--primary);
+        }
+
+        .nav-tab-icon {
+            font-size: 17px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-tab-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1px;
+        }
+
+        .nav-center-add {
+            position: relative;
+            top: -12px;
+        }
+
+        .center-add-circle {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+            border: 3px solid #ffffff;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .center-add-circle:active {
+            transform: scale(0.92) rotate(45deg);
+        }
+
+        /* ==================== 6. BOTTOM SHEET MODAL (CHUẨN APPLE SHEET) ==================== */
+        .bottom-sheet-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .bottom-sheet-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .bottom-sheet-card {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 480px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+            z-index: 101;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: calc(14px + var(--safe-bottom));
+        }
+
+        .bottom-sheet-backdrop.active .bottom-sheet-card {
+            transform: translateY(0);
+        }
+
+        .sheet-drag-handle-wrap {
+            padding: 8px 0 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+        }
+
+        .sheet-drag-handle {
+            width: 36px;
+            height: 4.5px;
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .sheet-header-bar {
+            padding: 6px 16px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .sheet-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-sheet-close {
+            background: #f1f5f9;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-sub);
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .sheet-body-content {
+            padding: 16px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Demo badge thông báo */
+        .demo-notice-bar {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 11.5px;
+            color: #1e40af;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-viewport">
+        <!-- ==================== 1. HEADER 1 HÀNG DUY NHẤT ==================== -->
+        <header class="mobile-top-bar">
+            <div class="top-bar-left">
+                <button type="button" class="workspace-pill" onclick="alert('Đổi sổ thu chi: Home (Mặc định)')">
+                    <span>📁</span>
+                    <span>Home</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: #64748b;"></i>
+                </button>
+            </div>
+
+            <div class="top-bar-right">
+                <button type="button" class="period-pill" onclick="alert('Chọn khoảng thời gian xem báo cáo')">
+                    <i class="fa-regular fa-calendar" style="color: #2563eb;"></i>
+                    <span>Tháng này</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: #64748b;"></i>
+                </button>
+
+                <button type="button" class="icon-btn-circle" title="Thông báo" onclick="alert('Không có thông báo mới')">
+                    <i class="fa-regular fa-bell"></i>
+                </button>
+
+                <button type="button" class="icon-btn-circle avatar-circle" title="Tài khoản" onclick="alert('Menu người dùng / Cài đặt')">
+                    <span>L</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== MAIN CONTENT ==================== -->
+        <main class="main-content">
+            <!-- Thông báo bản thử nghiệm -->
+            <div class="demo-notice-bar">
+                <span>✨ <b>Bản demo giao diện mới (test_ui.html)</b>: 1 Hàng Header • 4 Phím Tắt Tròn • Bottom Sheet</span>
+                <a href="index.html" style="color: #2563eb; font-weight: 700; text-decoration: none; font-size: 11px;">Về bản cũ</a>
+            </div>
+
+            <!-- ==================== 2. THẺ TÀI CHÍNH TỔNG QUAN (BALANCE CARD) ==================== -->
+            <section class="balance-overview-card">
+                <div class="balance-card-header">
+                    <span class="balance-label">Số Dư Hiện Tại</span>
+                    <span class="opening-balance-tag" onclick="alert('Sửa số dư đầu kỳ')">Đầu kỳ: 0 ₫ <i class="fa-solid fa-pen" style="font-size: 9px;"></i></span>
+                </div>
+
+                <div class="balance-amount-display is-negative" id="lblMainBalance">
+                    -2.141.000 ₫
+                </div>
+
+                <div class="income-expense-mini-row">
+                    <div class="mini-stat-col">
+                        <div class="mini-stat-icon income">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </div>
+                        <div class="mini-stat-info">
+                            <span class="mini-stat-label">Tổng Thu</span>
+                            <span class="mini-stat-val income">+0 ₫</span>
+                        </div>
+                    </div>
+
+                    <div class="mini-stat-col">
+                        <div class="mini-stat-icon expense">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </div>
+                        <div class="mini-stat-info">
+                            <span class="mini-stat-label">Tổng Chi</span>
+                            <span class="mini-stat-val expense">-2.141.000 ₫</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. QUICK ACTION BAR (4 PHÍM TẮT TRÒN CHUẨN FINTECH) ==================== -->
+            <section class="quick-actions-bar">
+                <!-- Nút 1: Thu -->
+                <button type="button" class="action-circle-btn btn-income" onclick="openBottomSheet('income')">
+                    <div class="action-circle-icon">
+                        <i class="fa-solid fa-plus"></i>
+                    </div>
+                    <span class="action-circle-label">Thu (+)</span>
+                </button>
+
+                <!-- Nút 2: Chi -->
+                <button type="button" class="action-circle-btn btn-expense" onclick="openBottomSheet('expense')">
+                    <div class="action-circle-icon">
+                        <i class="fa-solid fa-minus"></i>
+                    </div>
+                    <span class="action-circle-label">Chi (-)</span>
+                </button>
+
+                <!-- Nút 3: Quét Bill AI QuickPick -->
+                <button type="button" class="action-circle-btn btn-scan" onclick="openBottomSheet('scan')">
+                    <div class="action-circle-icon">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <span class="action-circle-label" style="color: #2563eb;">Quét Bill ⚡</span>
+                </button>
+
+                <!-- Nút 4: Sổ Công Nợ -->
+                <button type="button" class="action-circle-btn btn-debt" onclick="openBottomSheet('debt')">
+                    <div class="action-circle-icon">
+                        <i class="fa-solid fa-handshake"></i>
+                    </div>
+                    <span class="action-circle-label">Công Nợ</span>
+                </button>
+            </section>
+
+            <!-- ==================== 4. DANH SÁCH GIAO DỊCH (INSET GROUPED LIST) ==================== -->
+            <section class="transactions-section">
+                <div class="tx-section-header">
+                    <div class="tx-section-title">
+                        <span>GIAO DỊCH CHI TIẾT</span>
+                        <span class="tx-count-badge">18 giao dịch</span>
+                    </div>
+                </div>
+
+                <!-- Thanh tìm kiếm & lọc 1 hàng tinh gọn -->
+                <div class="tx-filter-bar">
+                    <div class="search-box-mini">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" placeholder="Tìm kiếm khoản chi, người mượn...">
+                    </div>
+                    <select class="filter-select-mini">
+                        <option value="all">Tất cả</option>
+                        <option value="expense">Khoản Chi (-)</option>
+                        <option value="income">Khoản Thu (+)</option>
+                    </select>
+                </div>
+
+                <!-- Nhóm 1: Hôm nay / Gần nhất -->
+                <div class="tx-group-card">
+                    <div class="tx-group-date-header">
+                        <span>HÔM NAY • 12 THÁNG 11, 2026</span>
+                        <span style="color: #dc2626; font-weight: 800;">-870.000 ₫</span>
+                    </div>
+
+                    <!-- Giao dịch 1 -->
+                    <div class="tx-item-row" onclick="openItemDetail('góp bà nooii 600k', 600000, 'expense')">
+                        <div class="tx-item-left">
+                            <div class="tx-category-icon" style="background: #fef2f2; color: #dc2626;">
+                                <i class="fa-solid fa-user-group"></i>
+                            </div>
+                            <div class="tx-item-details">
+                                <span class="tx-item-name">góp bà nooii 600k</span>
+                                <div class="tx-item-meta">
+                                    <span>Gia đình</span>
+                                    <span>•</span>
+                                    <span>18:28</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-item-right">
+                            <div class="tx-item-amount expense">-600.000 ₫</div>
+                            <div class="tx-item-time">Tiền mặt</div>
+                        </div>
+                    </div>
+
+                    <!-- Giao dịch 2 -->
+                    <div class="tx-item-row" onclick="openItemDetail('mua sữa cho Win 270k', 270000, 'expense')">
+                        <div class="tx-item-left">
+                            <div class="tx-category-icon" style="background: #eff6ff; color: #2563eb;">
+                                <i class="fa-solid fa-baby"></i>
+                            </div>
+                            <div class="tx-item-details">
+                                <span class="tx-item-name">mua sữa cho Win 270k</span>
+                                <div class="tx-item-meta">
+                                    <span>Mua sắm</span>
+                                    <span>•</span>
+                                    <span>17:40</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-item-right">
+                            <div class="tx-item-amount expense">-270.000 ₫</div>
+                            <div class="tx-item-time">Chuyển khoản</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nhóm 2: Các ngày trước -->
+                <div class="tx-group-card">
+                    <div class="tx-group-date-header">
+                        <span>10 THÁNG 11, 2026</span>
+                        <span style="color: #dc2626; font-weight: 800;">-510.000 ₫</span>
+                    </div>
+
+                    <!-- Giao dịch 3: Hóa đơn bill siêu thị có món con -->
+                    <div class="tx-item-row" onclick="openItemDetail('Hóa đơn Siêu thị WinMart', 450000, 'expense')">
+                        <div class="tx-item-left">
+                            <div class="tx-category-icon" style="background: #fdf2f8; color: #db2777;">
+                                <i class="fa-solid fa-receipt"></i>
+                            </div>
+                            <div class="tx-item-details">
+                                <span class="tx-item-name">Hóa đơn Siêu thị WinMart+</span>
+                                <div class="tx-item-meta">
+                                    <span class="tx-subitems-tag">🧾 4 món con</span>
+                                    <span>•</span>
+                                    <span>10:15</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-item-right">
+                            <div class="tx-item-amount expense">-450.000 ₫</div>
+                            <div class="tx-item-time">Quét Bill AI</div>
+                        </div>
+                    </div>
+
+                    <!-- Giao dịch 4 -->
+                    <div class="tx-item-row" onclick="openItemDetail('Đổ xăng xe máy', 60000, 'expense')">
+                        <div class="tx-item-left">
+                            <div class="tx-category-icon" style="background: #fefce8; color: #ca8a04;">
+                                <i class="fa-solid fa-gas-pump"></i>
+                            </div>
+                            <div class="tx-item-details">
+                                <span class="tx-item-name">Đổ xăng xe máy Petrolimex</span>
+                                <div class="tx-item-meta">
+                                    <span>Đi lại</span>
+                                    <span>•</span>
+                                    <span>08:20</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tx-item-right">
+                            <div class="tx-item-amount expense">-60000 ₫</div>
+                            <div class="tx-item-time">Tiền mặt</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== 5. THANH ĐIỀU HƯỚNG ĐÁY CHUẨN IOS ==================== -->
+        <nav class="ios-bottom-nav">
+            <button type="button" class="nav-tab-item active" onclick="switchNav(this)">
+                <div class="nav-tab-icon"><i class="fa-solid fa-wallet"></i></div>
+                <span class="nav-tab-label">Thu Chi</span>
+            </button>
+
+            <button type="button" class="nav-tab-item" onclick="openBottomSheet('debt')">
+                <div class="nav-tab-icon"><i class="fa-solid fa-handshake"></i></div>
+                <span class="nav-tab-label">Công Nợ</span>
+            </button>
+
+            <button type="button" class="nav-tab-item nav-center-add" onclick="openBottomSheet('expense')">
+                <div class="center-add-circle">
+                    <i class="fa-solid fa-plus"></i>
+                </div>
+                <span class="nav-tab-label" style="margin-top: 1px; color: #2563eb;">Ghi Chép</span>
+            </button>
+
+            <button type="button" class="nav-tab-item" onclick="openBottomSheet('batch_notes')">
+                <div class="nav-tab-icon"><i class="fa-solid fa-paste"></i></div>
+                <span class="nav-tab-label">Dán Note</span>
+            </button>
+
+            <button type="button" class="nav-tab-item" onclick="alert('Mở màn hình Báo Cáo & Phân Tích')">
+                <div class="nav-tab-icon"><i class="fa-solid fa-chart-column"></i></div>
+                <span class="nav-tab-label">Báo Cáo</span>
+            </button>
+        </nav>
+
+        <!-- ==================== 6. BOTTOM SHEET MODAL (TRƯỢT TỪ DƯỚI LÊN) ==================== -->
+        <div class="bottom-sheet-backdrop" id="bottomSheetBackdrop" onclick="closeBottomSheet(event)">
+            <div class="bottom-sheet-card" id="bottomSheetCard" onclick="event.stopPropagation()">
+                <!-- Thanh kéo Handle -->
+                <div class="sheet-drag-handle-wrap" onclick="closeBottomSheet()">
+                    <div class="sheet-drag-handle"></div>
+                </div>
+
+                <!-- Header của Sheet -->
+                <div class="sheet-header-bar">
+                    <div class="sheet-title" id="sheetTitle">
+                        <i class="fa-solid fa-pen-to-square" style="color: #2563eb;"></i>
+                        <span>Thêm Giao Dịch</span>
+                    </div>
+                    <button type="button" class="btn-sheet-close" onclick="closeBottomSheet()">&times;</button>
+                </div>
+
+                <!-- Nội dung Form trong Sheet -->
+                <div class="sheet-body-content" id="sheetBodyContent">
+                    <!-- Sẽ render động theo loại: Thêm Chi, Thêm Thu, Quét Bill, Công Nợ -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Xử Lý Tương Tác Sống -->
+    <script>
+        function openBottomSheet(type) {
+            const backdrop = document.getElementById('bottomSheetBackdrop');
+            const titleEl = document.getElementById('sheetTitle');
+            const contentEl = document.getElementById('sheetBodyContent');
+
+            if (type === 'income') {
+                titleEl.innerHTML = '<i class="fa-solid fa-arrow-down" style="color: #059669;"></i> <span>Thêm Khoản Thu (+)</span>';
+                contentEl.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <div>
+                            <label style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; display: block;">SỐ TIỀN THU (VNĐ):</label>
+                            <input type="text" placeholder="Ví dụ: 5.000.000" style="width: 100%; height: 44px; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 18px; font-weight: 800; color: #059669; outline: none;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; display: block;">NỘI DUNG THU:</label>
+                            <input type="text" placeholder="Tiền lương, thưởng, bán hàng..." style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 13.5px; outline: none;">
+                        </div>
+                        <button type="button" style="height: 44px; border-radius: 10px; background: #059669; color: #ffffff; border: none; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px;" onclick="closeBottomSheet(); alert('Đã lưu khoản thu!')">Lưu Khoản Thu</button>
+                    </div>
+                `;
+            } else if (type === 'expense') {
+                titleEl.innerHTML = '<i class="fa-solid fa-arrow-up" style="color: #dc2626;"></i> <span>Thêm Khoản Chi (-)</span>';
+                contentEl.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <div>
+                            <label style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; display: block;">SỐ TIỀN CHI (VNĐ):</label>
+                            <input type="text" placeholder="Ví dụ: 150.000" style="width: 100%; height: 44px; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 18px; font-weight: 800; color: #dc2626; outline: none;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; display: block;">NỘI DUNG CHI:</label>
+                            <input type="text" placeholder="Ăn trưa, đổ xăng, mua đồ..." style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 13.5px; outline: none;">
+                        </div>
+                        <div style="background: #eff6ff; border: 1px dashed #93c5fd; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer;" onclick="openBottomSheet('scan')">
+                            <span style="font-size: 12.5px; font-weight: 700; color: #2563eb;"><i class="fa-solid fa-camera"></i> Hoặc chụp ảnh bill để AI tự điền</span>
+                        </div>
+                        <button type="button" style="height: 44px; border-radius: 10px; background: #dc2626; color: #ffffff; border: none; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px;" onclick="closeBottomSheet(); alert('Đã lưu khoản chi!')">Lưu Khoản Chi</button>
+                    </div>
+                `;
+            } else if (type === 'scan') {
+                titleEl.innerHTML = '<i class="fa-solid fa-receipt" style="color: #2563eb;"></i> <span>Quét Hóa Đơn & Bill AI</span>';
+                contentEl.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 10px 0;">
+                        <div style="width: 60px; height: 60px; border-radius: 18px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">QuickPick Vision AI</h4>
+                            <p style="font-size: 12px; color: #64748b;">Chụp ảnh hoặc chọn file hóa đơn để AI tự bóc tách từng món hàng và đối soát tiền chuẩn xác.</p>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <button type="button" style="height: 42px; border-radius: 10px; background: #2563eb; color: #ffffff; border: none; font-weight: 700; font-size: 13px; cursor: pointer;" onclick="alert('Đang mở thư viện ảnh/PDF...')">
+                                <i class="fa-regular fa-image"></i> Chọn File
+                            </button>
+                            <button type="button" style="height: 42px; border-radius: 10px; background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; font-weight: 700; font-size: 13px; cursor: pointer;" onclick="alert('Đang kích hoạt Camera...')">
+                                <i class="fa-solid fa-camera"></i> Chụp Bill
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'debt') {
+                titleEl.innerHTML = '<i class="fa-solid fa-handshake" style="color: #0d9488;"></i> <span>Sổ Quản Lý Công Nợ</span>';
+                contentEl.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 20px 0;">
+                        <i class="fa-solid fa-handshake-angle" style="font-size: 32px; color: #0d9488;"></i>
+                        <h4 style="font-size: 14px; font-weight: 800; color: #0f172a;">Hiện Tại Không Có Khoản Nợ Nào</h4>
+                        <p style="font-size: 12px; color: #64748b;">Khi Sếp ghi chép "Mượn tiền" hoặc "Cho vay", hệ thống sẽ tự động theo dõi tại đây.</p>
+                        <button type="button" style="height: 38px; border-radius: 8px; background: #0d9488; color: #ffffff; border: none; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 10px;" onclick="closeBottomSheet()">Đóng</button>
+                    </div>
+                `;
+            } else if (type === 'batch_notes') {
+                titleEl.innerHTML = '<i class="fa-solid fa-paste" style="color: #2563eb;"></i> <span>Dán Ghi Chú Hàng Loạt</span>';
+                contentEl.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <textarea rows="4" placeholder="Dán nội dung nhiều dòng từ Zalo, Keep...&#10;Ăn sáng 45k&#10;Đổ xăng 50k" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; font-size: 13px; font-family: inherit; outline: none;"></textarea>
+                        <button type="button" style="height: 40px; border-radius: 8px; background: #2563eb; color: #ffffff; border: none; font-size: 13.5px; font-weight: 700; cursor: pointer;" onclick="closeBottomSheet(); alert('Đã bóc tách thành công 2 giao dịch!')">Bóc Tách & Lưu Ngay</button>
+                    </div>
+                `;
+            }
+
+            backdrop.classList.add('active');
+        }
+
+        function closeBottomSheet(e) {
+            const backdrop = document.getElementById('bottomSheetBackdrop');
+            if (backdrop) backdrop.classList.remove('active');
+        }
+
+        function switchNav(btn) {
+            document.querySelectorAll('.nav-tab-item').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function openItemDetail(name, amount, type) {
+            openBottomSheet(type);
+        }
+    </script>
+</body>
+</html>
