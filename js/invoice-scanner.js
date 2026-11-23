@@ -1,0 +1,901 @@
+// =========================================================================
+// MODULE: INVOICE SCANNER (QUÉP HÓA ĐƠN & BILL AI CHUYÊN SÂU)
+// Thừa kế và tích hợp công nghệ QuickPick Vision AI thế hệ mới
+// Hỗ trợ Ảnh, PDF đa trang, Clipboard Ctrl+V, Split-View Zoom/Pan & Math Audit
+// =========================================================================
+
+const InvoiceScanner = {
+    // Trạng thái hiện tại
+    currentData: null,
+    currentImages: [],
+    currentPageIdx: 0,
+    currentRotation: 0,
+    zoomScale: 1.0,
+    panX: 0,
+    panY: 0,
+    isDragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    lastFile: null,
+    lastBase64: null,
+    isScanning: false,
+
+    // Khởi tạo các sự kiện toàn cục
+    init() {
+        this.bindGlobalEvents();
+        this.checkServerStatus();
+    },
+
+    async checkServerStatus() {
+        try {
+            const res = await fetch('/api/status');
+            if (res.ok) {
+                const info = await res.json();
+                console.log('[InvoiceScanner] Kết nối backend thành công:', info);
+            }
+        } catch (e) {
+            console.log('[InvoiceScanner] Backend local chưa mở hoặc chạy ở chế độ Static PWA.');
+        }
+    },
+
+    bindGlobalEvents() {
+        // Hỗ trợ dán ảnh bằng Ctrl + V trên toàn trang
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData)?.items;
+            if (!items) return;
+
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    if (blob) {
+                        e.preventDefault();
+                        this.openModal();
+                        this.processBlobFile(blob, 'clipboard_invoice_' + Date.now() + '.png');
+                        break;
+                    }
+                }
+            }
+        });
+    },
+
+    // Mở Modal Quét Hóa Đơn
+    openModal() {
+        const modal = document.getElementById('invoiceScanModal');
+        if (!modal) return;
+        modal.classList.add('active');
+        document.body.classList.add('modal-open');
+
+        // Nếu chưa có file nào, hiển thị vùng drop zone
+        if (!this.currentData) {
+            this.showEmptyDropZone();
+        }
+    },
+
+    // Đóng Modal Quét Hóa Đơn
+    closeModal() {
+        const modal = document.getElementById('invoiceScanModal');
+        if (!modal) return;
+        modal.classList.remove('active');
+        document.body.classList.remove('modal-open');
+    },
+
+    showEmptyDropZone() {
+        const dropZone = document.getElementById('invoiceDropZone');
+        const splitView = document.getElementById('invoiceSplitView');
+        const loadingBox = document.getElementById('invoiceLoadingBox');
+
+        if (dropZone) dropZone.style.display = 'flex';
+        if (splitView) splitView.style.display = 'none';
+        if (loadingBox) loadingBox.style.display = 'none';
+    },
+
+    showLoading(text = 'Đang phân tích hình ảnh & bóc tách hóa đơn bằng AI...') {
+        const dropZone = document.getElementById('invoiceDropZone');
+        const splitView = document.getElementById('invoiceSplitView');
+        const loadingBox = document.getElementById('invoiceLoadingBox');
+        const loadingText = document.getElementById('invoiceLoadingText');
+
+        if (dropZone) dropZone.style.display = 'none';
+        if (splitView) splitView.style.display = 'none';
+        if (loadingBox) loadingBox.style.display = 'flex';
+        if (loadingText) loadingText.textContent = text;
+        this.isScanning = true;
+    },
+
+    hideLoading() {
+        const loadingBox = document.getElementById('invoiceLoadingBox');
+        if (loadingBox) loadingBox.style.display = 'none';
+        this.isScanning = false;
+    },
+
+    // Xử lý khi người dùng chọn file từ máy tính / điện thoại
+    handleFileInput(input) {
+        if (!input.files || input.files.length === 0) return;
+        const file = input.files[0];
+        this.processBlobFile(file, file.name);
+        input.value = ''; // Reset input để có thể chọn lại cùng 1 file
+    },
+
+    // Xử lý kéo thả (Drag and Drop)
+    handleDragOver(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dropZone = document.getElementById('invoiceDropZone');
+        if (dropZone) dropZone.classList.add('drag-over');
+    },
+
+    handleDragLeave(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dropZone = document.getElementById('invoiceDropZone');
+        if (dropZone) dropZone.classList.remove('drag-over');
+    },
+
+    handleDrop(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dropZone = document.getElementById('invoiceDropZone');
+        if (dropZone) dropZone.classList.remove('drag-over');
+
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+            const file = files[0];
+            this.processBlobFile(file, file.name);
+        }
+    },
+
+    // Đọc file Blob và tiến hành quét
+    async processBlobFile(file, filename) {
+        this.lastFile = file;
+        this.currentRotation = 0;
+        this.showLoading(`Đang nạp tệp: ${filename}...`);
+
+        try {
+            await this.executeScan(file, filename, this.currentRotation);
+        } catch (err) {
+            this.hideLoading();
+            this.showEmptyDropZone();
+            if (typeof showToast === 'function') {
+                showToast(`❌ Lỗi quét hóa đơn: ${err.message}`, 4000);
+            } else {
+                alert(`Lỗi quét hóa đơn: ${err.message}`);
+            }
+        }
+    },
+
+    // Thực hiện quét hóa đơn qua Backend hoặc Client-Side AI
+    async executeScan(file, filename, rotation = 0) {
+        this.showLoading('Đang phân tích hình ảnh & đối soát số học VND...');
+
+        // 1. Thử gửi lên Python Backend trước
+        let serverAvailable = false;
+        try {
+            const formData = new FormData();
+            formData.append('file', file, filename);
+            formData.append('rotation', rotation.toString());
+
+            // Đính kèm API key người dùng nếu đã cấu hình trong trình duyệt
+            const savedKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+            if (savedKey) {
+                formData.append('api_key', savedKey);
+            }
+
+            const response = await fetch('/api/scan_invoice', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (response.ok) {
+                const resData = await response.json();
+                if (resData.success && resData.data) {
+                    serverAvailable = true;
+                    this.onScanSuccess(resData.data, file);
+                    return;
+                } else {
+                    throw new Error(resData.error || 'Server không bóc tách được dữ liệu!');
+                }
+            } else {
+                const errJson = await response.json().catch(() => ({}));
+                throw new Error(errJson.error || `HTTP ${response.status}`);
+            }
+        } catch (serverErr) {
+            console.warn('[InvoiceScanner] Backend error or not available:', serverErr.message);
+            // 2. Fallback sang Client-Side Gemini Vision API nếu là app tĩnh PWA
+            await this.fallbackClientSideScan(file, filename, rotation);
+        }
+    },
+
+    // Fallback bóc tách trực tiếp trên trình duyệt qua Google Gemini API
+    async fallbackClientSideScan(file, filename, rotation = 0) {
+        const apiKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+        if (!apiKey) {
+            throw new Error('Chưa cấu hình Google Gemini API Key! Vui lòng vào Cài Đặt -> Cấu hình Gemini AI để nhập khóa API miễn phí.');
+        }
+
+        this.showLoading('Đang gửi trực tiếp sang Gemini AI Vision...');
+
+        // Đọc file thành base64
+        const base64Data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+
+        const pureBase64 = base64Data.split(',')[1];
+        const mimeType = file.type || (filename.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+
+        const promptText = `
+Bạn là chuyên gia bóc tách hóa đơn tiếng Việt chuẩn kế toán.
+Hãy trích xuất hình ảnh hóa đơn / bill tính tiền này thành JSON:
+{
+  "seller_name": "Tên đơn vị bán / Siêu thị / Cửa hàng",
+  "seller_tax_code": "Mã số thuế",
+  "seller_address": "Địa chỉ",
+  "seller_phone": "Số điện thoại",
+  "buyer_name": "Tên khách hàng / bên mua",
+  "invoice_number": "Số hóa đơn hoặc mã phiếu",
+  "invoice_date": "DD/MM/YYYY",
+  "items": [
+    {
+      "item_no": 1,
+      "item_name": "Tên món hàng / sản phẩm",
+      "unit": "ĐVT",
+      "quantity": 1.0,
+      "unit_price": 50000.0,
+      "discount": 0.0,
+      "amount": 50000.0,
+      "vat_rate": 8.0,
+      "vat_amount": 4000.0,
+      "total_line_amount": 54000.0
+    }
+  ],
+  "subtotal": 50000.0,
+  "discount": 0.0,
+  "vat_total": 4000.0,
+  "total_payment": 54000.0
+}
+QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "50.000" phải là 50000. Chỉ trả về JSON nguyên bản, không dùng markdown.`;
+
+        const requestBody = {
+            contents: [
+                {
+                    parts: [
+                        { text: promptText },
+                        {
+                            inline_data: {
+                                mime_type: mimeType,
+                                data: pureBase64
+                            }
+                        }
+                    ]
+                }
+            ],
+            generationConfig: {
+                temperature: 0.1,
+                response_mime_type: "application/json"
+            }
+        };
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+        });
+
+        if (!response.ok) {
+            const errBody = await response.json().catch(() => ({}));
+            throw new Error(errBody.error?.message || `Lỗi Gemini API: HTTP ${response.status}`);
+        }
+
+        const resData = await response.json();
+        const rawJsonText = resData.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanedJson = rawJsonText.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```$/, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+
+        // Chuẩn hóa và render
+        parsed.images = [{ page: 1, thumbnail: base64Data }];
+        parsed.total_pages = 1;
+
+        this.onScanSuccess(parsed, file);
+    },
+
+    // Khi quét thành công: Nạp dữ liệu và mở Split-View
+    onScanSuccess(data, file) {
+        this.hideLoading();
+        this.currentData = data;
+        this.currentImages = data.images || [];
+        this.currentPageIdx = 0;
+        this.zoomScale = 1.0;
+        this.panX = 0;
+        this.panY = 0;
+
+        // Tự động phân loại danh mục nếu chưa có
+        const seller = data.seller_name || '';
+        const suggestedCat = this.detectCategory(seller, data.items);
+        this.currentData.suggested_category_id = data.suggested_category_id || suggestedCat.id;
+        this.currentData.suggested_category_name = data.suggested_category_name || suggestedCat.name;
+
+        // Hiển thị Split View
+        const dropZone = document.getElementById('invoiceDropZone');
+        const splitView = document.getElementById('invoiceSplitView');
+        if (dropZone) dropZone.style.display = 'none';
+        if (splitView) splitView.style.display = 'grid';
+
+        // Render hai cột
+        this.renderImageViewer();
+        this.renderInvoiceDataTable();
+
+        if (typeof showToast === 'function') {
+            showToast(`✅ Đã quét xong: ${data.items?.length || 0} món • Tổng: ${Utils.formatCurrency(data.total_payment || 0)}`);
+        }
+    },
+
+    // Phân loại danh mục tự động trên Client
+    detectCategory(sellerName, items = []) {
+        const fullStr = (sellerName + ' ' + (items.map(i => i.item_name || i.name).join(' '))).toLowerCase();
+
+        if (fullStr.includes('xăng') || fullStr.includes('petrolimex') || fullStr.includes('pvoil') || fullStr.includes('vé xe') || fullStr.includes('grab') || fullStr.includes('taxi')) {
+            return { id: 'cat_fuel', name: 'Đi lại & Xăng xe' };
+        }
+        if (fullStr.includes('thuốc') || fullStr.includes('long châu') || fullStr.includes('pharmacity') || fullStr.includes('bệnh viện') || fullStr.includes('khám')) {
+            return { id: 'cat_health', name: 'Y tế & Sức khỏe' };
+        }
+        if (fullStr.includes('điện') || fullStr.includes('nước') || fullStr.includes('internet') || fullStr.includes('viettel') || fullStr.includes('vnpt')) {
+            return { id: 'cat_utilities', name: 'Hóa đơn & Dịch vụ' };
+        }
+        if (fullStr.includes('cơm') || fullStr.includes('bún') || fullStr.includes('phở') || fullStr.includes('cà phê') || fullStr.includes('cafe') || fullStr.includes('trà sữa') || fullStr.includes('nhà hàng') || fullStr.includes('ăn')) {
+            return { id: 'cat_food', name: 'Ăn uống' };
+        }
+        if (fullStr.includes('siêu thị') || fullStr.includes('winmart') || fullStr.includes('co.opmart') || fullStr.includes('bách hóa xanh') || fullStr.includes('mua sắm') || fullStr.includes('shopee')) {
+            return { id: 'cat_shopping', name: 'Mua sắm' };
+        }
+        return { id: 'cat_other', name: 'Chi tiêu khác' };
+    },
+
+    // =========================================================================
+    // CỘT TRÁI: IMAGE VIEWER (ZOOM, PAN, ROTATE, MULTI-PAGE)
+    // =========================================================================
+    renderImageViewer() {
+        const imgEl = document.getElementById('scanPreviewImg');
+        const pageRatioLbl = document.getElementById('lblScanPageRatio');
+        const zoomLbl = document.getElementById('lblScanZoomPercent');
+
+        if (!imgEl) return;
+
+        if (this.currentImages.length > 0) {
+            const pageData = this.currentImages[this.currentPageIdx] || this.currentImages[0];
+            imgEl.src = pageData.thumbnail || '';
+            imgEl.style.display = 'block';
+        } else {
+            imgEl.style.display = 'none';
+        }
+
+        if (pageRatioLbl) {
+            pageRatioLbl.textContent = `${this.currentPageIdx + 1} / ${Math.max(1, this.currentImages.length)}`;
+        }
+        if (zoomLbl) {
+            zoomLbl.textContent = `${Math.round(this.zoomScale * 100)}%`;
+        }
+
+        this.applyImageTransform();
+    },
+
+    applyImageTransform() {
+        const wrapper = document.getElementById('scanImageWrapper');
+        if (!wrapper) return;
+        wrapper.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoomScale}) rotate(${this.currentRotation}deg)`;
+    },
+
+    zoomImage(delta) {
+        this.zoomScale = Math.max(0.4, Math.min(4.0, this.zoomScale + delta));
+        const zoomLbl = document.getElementById('lblScanZoomPercent');
+        if (zoomLbl) zoomLbl.textContent = `${Math.round(this.zoomScale * 100)}%`;
+        this.applyImageTransform();
+    },
+
+    resetZoom() {
+        this.zoomScale = 1.0;
+        this.panX = 0;
+        this.panY = 0;
+        const zoomLbl = document.getElementById('lblScanZoomPercent');
+        if (zoomLbl) zoomLbl.textContent = '100%';
+        this.applyImageTransform();
+    },
+
+    rotateImage(deg = 90) {
+        this.currentRotation = (this.currentRotation + deg) % 360;
+        this.applyImageTransform();
+    },
+
+    // Quét lại ảnh với góc xoay mới
+    rescanWithRotation() {
+        if (!this.lastFile) return;
+        this.processBlobFile(this.lastFile, this.lastFile.name || 'invoice.jpg');
+    },
+
+    prevPage() {
+        if (this.currentPageIdx > 0) {
+            this.currentPageIdx--;
+            this.renderImageViewer();
+        }
+    },
+
+    nextPage() {
+        if (this.currentPageIdx < this.currentImages.length - 1) {
+            this.currentPageIdx++;
+            this.renderImageViewer();
+        }
+    },
+
+    // Sự kiện lăn chuột để Zoom
+    handleWheel(e) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.15 : -0.15;
+        this.zoomImage(delta);
+    },
+
+    // Sự kiện kéo chuột để Pan
+    handleMouseDown(e) {
+        if (e.target.closest('button')) return;
+        this.isDragging = true;
+        this.dragStartX = e.clientX - this.panX;
+        this.dragStartY = e.clientY - this.panY;
+        const stage = document.getElementById('scanImageStage');
+        if (stage) stage.style.cursor = 'grabbing';
+    },
+
+    handleMouseMove(e) {
+        if (!this.isDragging) return;
+        this.panX = e.clientX - this.dragStartX;
+        this.panY = e.clientY - this.dragStartY;
+        this.applyImageTransform();
+    },
+
+    handleMouseUp() {
+        this.isDragging = false;
+        const stage = document.getElementById('scanImageStage');
+        if (stage) stage.style.cursor = 'grab';
+    },
+
+    // =========================================================================
+    // CỘT PHẢI: BẢNG DỮ LIỆU HÓA ĐƠN & DANH MỤC
+    // =========================================================================
+    renderInvoiceDataTable() {
+        if (!this.currentData) return;
+
+        // Điền Metadata
+        const inpSeller = document.getElementById('invSellerName');
+        const inpDate = document.getElementById('invDate');
+        const inpNumber = document.getElementById('invNumber');
+        const inpTax = document.getElementById('invTaxCode');
+        const selCategory = document.getElementById('invCategorySelect');
+
+        if (inpSeller) inpSeller.value = this.currentData.seller_name || '';
+        if (inpDate) inpDate.value = this.formatDateForInput(this.currentData.invoice_date);
+        if (inpNumber) inpNumber.value = this.currentData.invoice_number || '';
+        if (inpTax) inpTax.value = this.currentData.seller_tax_code || '';
+
+        // Nạp danh sách danh mục chi tiêu vào dropdown
+        if (selCategory) {
+            const categories = AppData.getCategories('expense');
+            selCategory.innerHTML = categories.map(c => `
+                <option value="${c.id}" ${c.id === this.currentData.suggested_category_id ? 'selected' : ''}>
+                    ${c.name}
+                </option>
+            `).join('');
+        }
+
+        // Render các dòng mặt hàng
+        this.renderTableItems();
+        this.updateFinancialSummary();
+    },
+
+    formatDateForInput(dateStr) {
+        if (!dateStr) return new Date().toISOString().split('T')[0];
+        // Nếu là DD/MM/YYYY
+        const parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+        return dateStr;
+    },
+
+    renderTableItems() {
+        const tbody = document.getElementById('invItemsTableBody');
+        if (!tbody) return;
+
+        const items = this.currentData.items || [];
+        if (items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 20px; color: #94a3b8;">Không có mặt hàng nào. Bấm "+ Thêm Món" để bổ sung.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = items.map((it, idx) => `
+            <tr data-index="${idx}">
+                <td style="text-align: center; width: 36px; color: #64748b; font-weight: 600;">${idx + 1}</td>
+                <td>
+                    <input type="text" class="inv-table-input item-name-field" value="${Utils.escapeHtml(it.item_name || it.name || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'item_name', this.value)">
+                </td>
+                <td style="width: 60px;">
+                    <input type="text" class="inv-table-input text-center" value="${Utils.escapeHtml(it.unit || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'unit', this.value)">
+                </td>
+                <td style="width: 55px;">
+                    <input type="number" step="any" class="inv-table-input text-right" value="${it.quantity || 1}" onchange="InvoiceScanner.updateItemField(${idx}, 'quantity', this.value)">
+                </td>
+                <td style="width: 95px;">
+                    <input type="text" class="inv-table-input text-right" value="${Utils.formatCurrency(it.unit_price || 0)}" onchange="InvoiceScanner.updateItemPrice(${idx}, this.value)">
+                </td>
+                <td style="width: 105px; text-align: right; font-weight: 700; color: #0f172a;">
+                    <span class="item-amount-label">${Utils.formatCurrency(it.total_line_amount || it.amount || 0)}</span>
+                </td>
+                <td style="text-align: center; width: 40px;">
+                    <button type="button" class="btn-del-inv-row" onclick="InvoiceScanner.deleteItemRow(${idx})" title="Xóa dòng này">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    },
+
+    updateItemField(idx, field, value) {
+        if (!this.currentData || !this.currentData.items[idx]) return;
+        const it = this.currentData.items[idx];
+
+        if (field === 'quantity') {
+            it.quantity = parseFloat(value) || 1;
+            it.amount = Math.round(it.quantity * (it.unit_price || 0));
+            it.total_line_amount = it.amount + (it.vat_amount || 0);
+        } else {
+            it[field] = value;
+        }
+
+        this.renderTableItems();
+        this.recalculateTotal();
+    },
+
+    updateItemPrice(idx, valueStr) {
+        if (!this.currentData || !this.currentData.items[idx]) return;
+        const it = this.currentData.items[idx];
+        const num = Utils.parseInputAmount(valueStr);
+        it.unit_price = num;
+        it.amount = Math.round((it.quantity || 1) * it.unit_price);
+        it.total_line_amount = it.amount + (it.vat_amount || 0);
+
+        this.renderTableItems();
+        this.recalculateTotal();
+    },
+
+    deleteItemRow(idx) {
+        if (!this.currentData || !this.currentData.items) return;
+        this.currentData.items.splice(idx, 1);
+        this.renderTableItems();
+        this.recalculateTotal();
+    },
+
+    addItemRow() {
+        if (!this.currentData) return;
+        if (!this.currentData.items) this.currentData.items = [];
+        this.currentData.items.push({
+            item_no: this.currentData.items.length + 1,
+            item_name: 'Mặt hàng mới',
+            unit: 'Cái',
+            quantity: 1,
+            unit_price: 0,
+            amount: 0,
+            total_line_amount: 0
+        });
+        this.renderTableItems();
+    },
+
+    recalculateTotal() {
+        if (!this.currentData || !this.currentData.items) return;
+        const subtotal = this.currentData.items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const vatTotal = this.currentData.items.reduce((s, it) => s + (Number(it.vat_amount) || 0), 0);
+        const discount = Number(this.currentData.discount) || 0;
+        const total = Math.max(0, subtotal - discount + vatTotal);
+
+        this.currentData.subtotal = subtotal;
+        this.currentData.vat_total = vatTotal;
+        this.currentData.total_payment = total;
+
+        this.updateFinancialSummary();
+    },
+
+    updateFinancialSummary() {
+        if (!this.currentData) return;
+        const elSubtotal = document.getElementById('lblInvSubtotal');
+        const elVat = document.getElementById('lblInvVat');
+        const elDiscount = document.getElementById('lblInvDiscount');
+        const elTotal = document.getElementById('lblInvTotalPayment');
+        const elItemCount = document.getElementById('lblInvItemCount');
+
+        if (elSubtotal) elSubtotal.textContent = Utils.formatCurrency(this.currentData.subtotal || 0);
+        if (elVat) elVat.textContent = Utils.formatCurrency(this.currentData.vat_total || 0);
+        if (elDiscount) elDiscount.textContent = Utils.formatCurrency(this.currentData.discount || 0);
+        if (elTotal) elTotal.textContent = Utils.formatCurrency(this.currentData.total_payment || 0);
+        if (elItemCount) elItemCount.textContent = `${this.currentData.items?.length || 0} món`;
+    },
+
+    // =========================================================================
+    // HÀNH ĐỘNG: LƯU VÀO SỔ THU CHI & XUẤT EXCEL
+    // =========================================================================
+
+    // Lưu thành 1 giao dịch tổng trong Sổ Thu Chi kèm toàn bộ món con (sub_items)
+    async saveToSmartFinance() {
+        if (!this.currentData) return;
+
+        const seller = (document.getElementById('invSellerName')?.value || this.currentData.seller_name || '').trim();
+        const invDateInput = document.getElementById('invDate')?.value;
+        const invNumber = (document.getElementById('invNumber')?.value || this.currentData.invoice_number || '').trim();
+        const categoryId = document.getElementById('invCategorySelect')?.value || this.currentData.suggested_category_id || 'cat_shopping';
+
+        const totalPayment = Number(this.currentData.total_payment) || 0;
+        if (totalPayment <= 0) {
+            alert('⚠️ Tổng tiền thanh toán phải lớn hơn 0!');
+            return;
+        }
+
+        // Chuyển ngày sang ISO string
+        let txDate = new Date().toISOString();
+        if (invDateInput) {
+            const d = new Date(invDateInput);
+            if (!isNaN(d.getTime())) {
+                d.setHours(12, 0, 0, 0);
+                txDate = d.toISOString();
+            }
+        }
+
+        // Chuẩn hóa tên ghi chú
+        let note = seller ? `Hóa đơn ${seller}` : 'Hóa đơn mua sắm';
+        if (invNumber && invNumber !== '---') {
+            note += ` (#${invNumber})`;
+        }
+
+        // Chuẩn hóa mảng món con sub_items
+        const sub_items = (this.currentData.items || []).map(it => ({
+            name: it.item_name || it.name || 'Mặt hàng',
+            quantity: Number(it.quantity) || 1,
+            unit_price: Number(it.unit_price) || 0,
+            amount: Number(it.total_line_amount || it.amount) || 0,
+            unit: it.unit || '',
+            categoryId: it.category_id || categoryId
+        }));
+
+        const newTx = {
+            type: 'expense',
+            amount: totalPayment,
+            categoryId: categoryId,
+            category_id: categoryId,
+            note: note,
+            date: txDate,
+            sub_items: sub_items
+        };
+
+        const btnSave = document.getElementById('btnSaveInvoiceToApp');
+        if (btnSave) btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+
+        try {
+            if (typeof saveTransactionUniversal === 'function') {
+                await saveTransactionUniversal(newTx);
+            } else {
+                AppData.addTransaction(newTx);
+                if (typeof render === 'function') render();
+            }
+
+            if (typeof showToast === 'function') {
+                showToast(`🎉 Đã lưu hóa đơn vào Sổ: -${Utils.formatCurrency(totalPayment)} (${sub_items.length} món)`, 3500);
+            }
+
+            this.closeModal();
+        } catch (err) {
+            alert(`Lỗi khi lưu giao dịch: ${err.message}`);
+        } finally {
+            if (btnSave) btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu Vào Sổ Thu Chi';
+        }
+    },
+
+    // Tùy chọn: Tách từng mặt hàng thành các giao dịch riêng biệt
+    async saveAsSeparateTransactions() {
+        if (!this.currentData || !this.currentData.items || this.currentData.items.length === 0) {
+            alert('Không có mặt hàng nào để tách!');
+            return;
+        }
+
+        const count = this.currentData.items.length;
+        if (!confirm(`Bạn có chắc muốn tách ${count} món hàng này thành ${count} khoản chi riêng biệt không?`)) {
+            return;
+        }
+
+        const seller = (document.getElementById('invSellerName')?.value || this.currentData.seller_name || '').trim();
+        const invDateInput = document.getElementById('invDate')?.value;
+        const mainCatId = document.getElementById('invCategorySelect')?.value || 'cat_shopping';
+
+        let txDate = new Date().toISOString();
+        if (invDateInput) {
+            const d = new Date(invDateInput);
+            if (!isNaN(d.getTime())) {
+                d.setHours(12, 0, 0, 0);
+                txDate = d.toISOString();
+            }
+        }
+
+        const batchList = this.currentData.items.map(it => ({
+            type: 'expense',
+            amount: Number(it.total_line_amount || it.amount) || 0,
+            categoryId: it.category_id || mainCatId,
+            note: `${it.item_name || 'Món'} (${seller || 'Hóa đơn'})`,
+            date: txDate,
+            sub_items: []
+        })).filter(t => t.amount > 0);
+
+        try {
+            AppData.addBatchTransactions(batchList);
+            if (typeof render === 'function') render();
+            if (typeof showToast === 'function') {
+                showToast(`✅ Đã tách thành ${batchList.length} khoản chi riêng biệt!`);
+            }
+            this.closeModal();
+        } catch (err) {
+            alert(`Lỗi khi lưu: ${err.message}`);
+        }
+    },
+
+    // Xuất file Excel (.xlsx) chuẩn kế toán
+    async exportToExcel() {
+        if (!this.currentData) return;
+
+        try {
+            // Thử gọi qua Python backend trước
+            const response = await fetch('/api/export_invoice_excel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.currentData)
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const invNum = this.currentData.invoice_number || 'Bill';
+                a.download = `HoaDon_${invNum}_${Date.now()}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+                if (typeof showToast === 'function') showToast('📥 Đã tải file Excel hóa đơn thành công!');
+                return;
+            }
+        } catch (e) {
+            console.warn('[InvoiceScanner] Backend export failed, fallback local ExcelJS...');
+        }
+
+        // Fallback dùng ExcelJS cục bộ nếu không có backend
+        if (typeof ExcelJS !== 'undefined') {
+            const wb = new ExcelJS.Workbook();
+            const ws = wb.addWorksheet('Chi Tiết Hóa Đơn');
+
+            ws.columns = [
+                { header: 'STT', key: 'stt', width: 8 },
+                { header: 'Tên Hàng Hóa', key: 'name', width: 35 },
+                { header: 'ĐVT', key: 'unit', width: 10 },
+                { header: 'Số Lượng', key: 'qty', width: 12 },
+                { header: 'Đơn Giá', key: 'price', width: 18 },
+                { header: 'Thành Tiền', key: 'amount', width: 20 }
+            ];
+
+            (this.currentData.items || []).forEach((it, i) => {
+                ws.addRow({
+                    stt: i + 1,
+                    name: it.item_name || '',
+                    unit: it.unit || '',
+                    qty: it.quantity || 1,
+                    price: it.unit_price || 0,
+                    amount: it.total_line_amount || it.amount || 0
+                });
+            });
+
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `HoaDon_${Date.now()}.xlsx`;
+            a.click();
+            if (typeof showToast === 'function') showToast('📥 Đã xuất file Excel hóa đơn!');
+        }
+    },
+
+    // Quét bill nhanh ngay trong form thêm giao dịch (txModal)
+    triggerQuickScanForTxModal() {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*,application/pdf';
+        fileInput.onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+
+            if (typeof showToast === 'function') {
+                showToast('⏳ Đang nhận diện hóa đơn bill bằng AI...', 4000);
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const savedKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+                if (savedKey) formData.append('api_key', savedKey);
+
+                let scanResult = null;
+                const response = await fetch('/api/scan_invoice', { method: 'POST', body: formData }).catch(() => null);
+                if (response && response.ok) {
+                    const resJson = await response.json();
+                    scanResult = resJson.data;
+                }
+
+                if (!scanResult) {
+                    // Mở modal đầy đủ để người dùng quét trực quan
+                    this.openModal();
+                    this.processBlobFile(file, file.name);
+                    return;
+                }
+
+                // Điền tự động vào txModal
+                const txAmount = document.getElementById('txAmount');
+                const txNote = document.getElementById('txNote');
+                const txCategory = document.getElementById('txCategory');
+                const txType = document.getElementById('txType');
+
+                if (txType) txType.value = 'expense';
+                if (typeof handleSelectModalType === 'function') handleSelectModalType('expense');
+
+                if (txAmount && scanResult.total_payment) {
+                    txAmount.value = Number(scanResult.total_payment).toLocaleString('vi-VN');
+                }
+
+                if (txNote) {
+                    const seller = scanResult.seller_name || 'Hóa đơn mua sắm';
+                    txNote.value = `[HĐ] ${seller}`;
+                }
+
+                if (txCategory && scanResult.suggested_category_id) {
+                    txCategory.value = scanResult.suggested_category_id;
+                }
+
+                // Nạp vào món con sub_items của txModal
+                if (scanResult.items && scanResult.items.length > 0) {
+                    const convertedSub = scanResult.items.map(it => ({
+                        name: it.item_name || 'Món',
+                        amount: Number(it.total_line_amount || it.amount) || 0,
+                        categoryId: it.category_id || scanResult.suggested_category_id || 'cat_food'
+                    }));
+
+                    if (typeof currentModalSubItems !== 'undefined') {
+                        currentModalSubItems = convertedSub;
+                    }
+                    if (typeof renderSubItemsInModal === 'function') {
+                        renderSubItemsInModal();
+                    }
+                    if (typeof toggleSubItemsSection === 'function') {
+                        toggleSubItemsSection(true);
+                    }
+                }
+
+                if (typeof showToast === 'function') {
+                    showToast(`✨ Đã nạp thông tin bill: ${scanResult.items?.length || 0} món vào giao dịch!`);
+                }
+            } catch (err) {
+                alert(`Không thể quét nhanh: ${err.message}. Đang mở khung quét chi tiết...`);
+                this.openModal();
+                this.processBlobFile(file, file.name);
+            }
+        };
+        fileInput.click();
+    }
+};
+
+// Khởi chạy khi DOM sẵn sàng
+document.addEventListener('DOMContentLoaded', () => {
+    InvoiceScanner.init();
+});

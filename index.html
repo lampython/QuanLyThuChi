@@ -38,7 +38,7 @@
     <script src="libs/supabase.min.js"></script>
     
     <!-- App CSS -->
-    <link rel="stylesheet" href="css/styles.css?v=1.7.9">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.0">
 </head>
 <body>
     <div class="app-container">
@@ -110,6 +110,11 @@
                 <!-- 1.8 Nút Nhập Ghi Chú Hàng Loạt (Batch Notes Import) -->
                 <button class="btn-tool-icon-circle btn-tool-batch-notes" id="btnOpenBatchNotes" title="Nhập ghi chú hàng loạt (Keep, Notes, Zalo...)">
                     <i class="fa-solid fa-paste"></i>
+                </button>
+
+                <!-- 1.85 Nút Quét Hóa Đơn & Bill AI (QuickPick Vision) -->
+                <button class="btn-tool-icon-circle btn-tool-invoice-scan" id="btnOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền (QuickPick Vision AI)">
+                    <i class="fa-solid fa-receipt"></i>
                 </button>
 
                 <!-- 1.9 Nút Sổ Quản Lý Công Nợ & Vay Mượn -->
@@ -207,8 +212,12 @@
 
                             <div class="menu-divider"></div>
                             <div class="menu-group-label" style="font-size: 10px; font-weight: 700; color: #94a3b8; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.5px;">Tiện ích & Cập nhật</div>
+                            <button class="menu-item-btn" id="btnMenuInvoiceScan" onclick="InvoiceScanner.openModal();" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                                <i class="fa-solid fa-receipt" style="color: #16a34a;"></i> <span>Quét Hóa Đơn / Bill AI</span>
+                                <span class="badge-update-action" style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #16a34a; color: #ffffff; font-weight: 800; margin-left: auto;">QuickPick ⚡</span>
+                            </button>
                             <button class="menu-item-btn btn-menu-force-update" id="btnMenuForceUpdate" onclick="handleForceUpdateApp()" style="background: #eff6ff; border: 1px solid #bfdbfe;">
-                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.7.9)</span>
+                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.8.0)</span>
                                 <span class="badge-update-action" style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #2563eb; color: #ffffff; font-weight: 800; margin-left: auto;">Nâng cấp 🔥</span>
                             </button>
                             <div class="menu-item-toggle-row" style="display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; font-size: 12.5px; color: var(--text-main);">
@@ -266,13 +275,13 @@
             </div>
         </header>
 
-        <!-- Banner Tự Động Nhắc Nhở Cập Nhật Phiên Bản Mới v1.7.9 -->
+        <!-- Banner Tự Động Nhắc Nhở Cập Nhật Phiên Bản Mới v1.8.0 -->
         <div class="update-app-banner" id="updateAppBanner" style="display: none;">
             <div class="update-banner-left">
                 <span class="update-pulse-icon">🚀</span>
                 <div class="update-banner-text">
-                    <strong>Đã có phiên bản mới v1.7.9!</strong>
-                    <span>Có Sổ Công Nợ, bóc tách ghi chú & thanh điều hướng Mobile.</span>
+                    <strong>Đã có phiên bản mới v1.8.0!</strong>
+                    <span>Tích hợp Quét Hóa Đơn & Bill AI (QuickPick Vision), đối soát VND & nạp món con.</span>
                 </div>
             </div>
             <div class="update-banner-actions">
@@ -387,6 +396,21 @@
                         <i class="fa-solid fa-chevron-right debt-strip-arrow"></i>
                     </div>
                 </div>
+
+                <!-- Dải Tiện Ích Quét Hóa Đơn Bill AI Dành Cho Điện Thoại (Mobile Invoice Scan Strip) -->
+                <div class="mobile-invoice-quick-strip" id="mobileInvoiceQuickStrip" onclick="InvoiceScanner.openModal()" title="Chạm để Quét Hóa Đơn / Bill tính tiền bằng QuickPick Vision AI">
+                    <div class="invoice-strip-left">
+                        <span class="invoice-strip-icon-circle"><i class="fa-solid fa-receipt"></i></span>
+                        <div class="invoice-strip-info">
+                            <span class="invoice-strip-title">Quét Hóa Đơn & Bill AI:</span>
+                            <span class="invoice-strip-sub">QuickPick Vision • Bóc tách tự động</span>
+                        </div>
+                    </div>
+                    <div class="invoice-strip-right">
+                        <span class="invoice-strip-badge">Quét Ngay ⚡</span>
+                        <i class="fa-solid fa-chevron-right invoice-strip-arrow"></i>
+                    </div>
+                </div>
             </section>
 
             <!-- ==================== BẢNG GIAO DỊCH CHI TIẾT CHUẨN MẪU ==================== -->
@@ -415,6 +439,10 @@
                         <button type="button" class="btn-table-debts-pill" id="btnTableOpenDebts" title="Mở Sổ Quản Lý Công Nợ & Vay Mượn">
                             <i class="fa-solid fa-handshake"></i> <span>Sổ Công Nợ</span>
                             <span class="debts-pill-badge" id="tableDebtsBadge" style="display: none;">0</span>
+                        </button>
+
+                        <button type="button" class="btn-scan-invoice-pill" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền (QuickPick Vision AI)">
+                            <i class="fa-solid fa-receipt"></i> <span>Quét Hóa Đơn</span>
                         </button>
 
                         <button type="button" class="btn-batch-import-pill" id="btnBatchImportPill" title="Dán nội dung từ phần mềm ghi chú khác">
@@ -504,10 +532,16 @@
                     <div class="ai-nlp-quick-box" id="aiNlpQuickBox">
                         <div class="ai-nlp-header">
                             <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Nhập Nhanh:</span>
-                            <button type="button" class="btn-voice-record" id="btnVoiceRecord" title="Bấm để thu âm giọng nói">
-                                <i class="fa-solid fa-microphone" id="voiceMicIcon"></i>
-                                <span id="voiceMicText">Thu âm</span>
-                            </button>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" class="btn-voice-record" id="btnScanBillQuickInModal" onclick="InvoiceScanner.triggerQuickScanForTxModal()" title="Chụp hoặc chọn ảnh hóa đơn/bill để AI tự điền toàn bộ giao dịch" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;">
+                                    <i class="fa-solid fa-receipt"></i>
+                                    <span>Quét bill</span>
+                                </button>
+                                <button type="button" class="btn-voice-record" id="btnVoiceRecord" title="Bấm để thu âm giọng nói">
+                                    <i class="fa-solid fa-microphone" id="voiceMicIcon"></i>
+                                    <span id="voiceMicText">Thu âm</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="ai-nlp-input-wrap">
                             <input type="text" id="aiSentenceInput" class="ai-sentence-field" placeholder="Ăn bún bò 45k" autocomplete="off">
@@ -1273,6 +1307,216 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 16: QUÉT HÓA ĐƠN & BILL AI (QUICKPICK VISION) ==================== -->
+    <div class="modal-overlay" id="invoiceScanModal">
+        <div class="modal-card modal-card-invoice-scan">
+            <!-- Header Modal -->
+            <div class="invoice-scan-top">
+                <div style="display: flex; align-items: center; gap: 9px;">
+                    <h3 class="invoice-scan-heading">
+                        <i class="fa-solid fa-receipt" style="color: #2563eb;"></i> Quét Hóa Đơn & Bill AI
+                    </h3>
+                    <span class="badge-ai-quickpick"><i class="fa-solid fa-bolt"></i> QuickPick Vision</span>
+                </div>
+                <button type="button" class="btn-close-modal" onclick="InvoiceScanner.closeModal()" title="Đóng">&times;</button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="invoice-scan-body">
+                <!-- 1. VÙNG THẢ FILE / CHỌN FILE / DÁN CLIPBOARD (TRẠNG THÁI CHƯA CÓ FILE) -->
+                <div class="invoice-drop-zone" id="invoiceDropZone"
+                     ondragover="InvoiceScanner.handleDragOver(event)"
+                     ondragleave="InvoiceScanner.handleDragLeave(event)"
+                     ondrop="InvoiceScanner.handleDrop(event)"
+                     onclick="document.getElementById('fileInvoiceInput').click()">
+                    
+                    <div class="drop-zone-icon-box">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div class="drop-zone-title">Kéo & Thả Hóa Đơn, Bill Hoặc Phiếu Thu Chi Vào Đây</div>
+                    <div class="drop-zone-desc">
+                        Hỗ trợ ảnh chụp điện thoại (JPG, PNG, WEBP), file PDF scan hoặc hóa đơn điện tử gốc. Tự động bóc tách từng món và phân loại danh mục thông minh.
+                    </div>
+
+                    <div class="drop-zone-btn-group" onclick="event.stopPropagation()">
+                        <button type="button" class="btn-drop-select" onclick="document.getElementById('fileInvoiceInput').click()">
+                            <i class="fa-regular fa-folder-open"></i> Chọn File Ảnh / PDF
+                        </button>
+                        <button type="button" class="btn-drop-camera" onclick="document.getElementById('cameraInvoiceInput').click()">
+                            <i class="fa-solid fa-camera"></i> Chụp Bằng Camera
+                        </button>
+                    </div>
+
+                    <!-- Hidden Inputs -->
+                    <input type="file" id="fileInvoiceInput" accept="image/*,application/pdf" style="display: none;" onchange="InvoiceScanner.handleFileInput(this)">
+                    <input type="file" id="cameraInvoiceInput" accept="image/*" capture="environment" style="display: none;" onchange="InvoiceScanner.handleFileInput(this)">
+
+                    <div class="drop-zone-shortcut-hint">
+                        <span>💡 Mẹo nhanh: Nhấn phím tắt <span class="kbd-shortcut">Ctrl</span> + <span class="kbd-shortcut">V</span> để dán ảnh hóa đơn từ bộ nhớ tạm</span>
+                    </div>
+                </div>
+
+                <!-- 2. VÙNG HIỆU ỨNG LOADING KHI ĐANG QUÉT -->
+                <div class="invoice-loading-box" id="invoiceLoadingBox" style="display: none;">
+                    <div class="loading-ai-pulse-wrap">
+                        <div class="loading-pulse-ring"></div>
+                        <i class="fa-solid fa-wand-magic-sparkles loading-ai-icon-center"></i>
+                    </div>
+                    <div class="invoice-loading-title">AI Đang Nhận Diện Hóa Đơn...</div>
+                    <div class="invoice-loading-subtitle" id="invoiceLoadingText">
+                        Đang phân tích hình ảnh & đối soát số học VND tự động...
+                    </div>
+                </div>
+
+                <!-- 3. VÙNG SPLIT-VIEW (XEM ẢNH & BẢNG DỮ LIỆU) -->
+                <div class="invoice-split-view" id="invoiceSplitView" style="display: none;">
+                    <!-- CỘT TRÁI: XEM ẢNH HÓA ĐƠN GỐC -->
+                    <div class="invoice-col-viewer">
+                        <div class="viewer-top-toolbar">
+                            <div class="viewer-tool-group">
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.prevPage()" title="Trang trước">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <span class="viewer-page-ratio" id="lblScanPageRatio">1 / 1</span>
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.nextPage()" title="Trang sau">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+
+                            <div class="viewer-tool-group">
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.zoomImage(-0.2)" title="Thu nhỏ">
+                                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                                </button>
+                                <span class="viewer-zoom-text" id="lblScanZoomPercent">100%</span>
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.zoomImage(0.2)" title="Phóng to">
+                                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                                </button>
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.rotateImage(90)" title="Xoay ảnh 90°">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.resetZoom()" title="Vừa khung nhìn">
+                                    <i class="fa-solid fa-expand"></i>
+                                </button>
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.rescanWithRotation()" title="Quét lại theo góc xoay này" style="color: #60a5fa;">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Stage chứa ảnh -->
+                        <div class="invoice-image-stage" id="scanImageStage"
+                             onwheel="InvoiceScanner.handleWheel(event)"
+                             onmousedown="InvoiceScanner.handleMouseDown(event)"
+                             onmousemove="InvoiceScanner.handleMouseMove(event)"
+                             onmouseup="InvoiceScanner.handleMouseUp(event)"
+                             onmouseleave="InvoiceScanner.handleMouseUp(event)"
+                             ondblclick="InvoiceScanner.resetZoom()"
+                             title="Lăn chuột để phóng to/thu nhỏ • Giữ chuột kéo để di chuyển ảnh">
+                            <div class="invoice-image-wrapper" id="scanImageWrapper">
+                                <img id="scanPreviewImg" src="" alt="Hóa đơn">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CỘT PHẢI: BẢNG DỮ LIỆU ĐÃ BÓC TÁCH -->
+                    <div class="invoice-col-data">
+                        <div class="inv-data-scroll-area">
+                            <!-- Metadata Hóa đơn -->
+                            <div class="inv-meta-grid">
+                                <div class="inv-meta-item">
+                                    <label class="inv-meta-label">Đơn vị bán / Cửa hàng:</label>
+                                    <input type="text" id="invSellerName" class="inv-meta-input" placeholder="Ví dụ: Siêu thị WinMart+">
+                                </div>
+                                <div class="inv-meta-item">
+                                    <label class="inv-meta-label">Ngày hóa đơn:</label>
+                                    <input type="date" id="invDate" class="inv-meta-input">
+                                </div>
+                                <div class="inv-meta-item">
+                                    <label class="inv-meta-label">Số HĐ / Mã phiếu:</label>
+                                    <input type="text" id="invNumber" class="inv-meta-input" placeholder="HD001234">
+                                </div>
+                                <div class="inv-meta-item">
+                                    <label class="inv-meta-label">Danh mục chi tiêu:</label>
+                                    <select id="invCategorySelect" class="inv-meta-input">
+                                        <!-- Render động bằng JS -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Financial Summary Banner -->
+                            <div class="inv-fin-summary-bar">
+                                <div class="fin-sum-item">
+                                    <span class="fin-sum-label">TIỀN HÀNG</span>
+                                    <span class="fin-sum-val" id="lblInvSubtotal">0 ₫</span>
+                                </div>
+                                <div class="fin-sum-item">
+                                    <span class="fin-sum-label">THUẾ VAT</span>
+                                    <span class="fin-sum-val" id="lblInvVat">0 ₫</span>
+                                </div>
+                                <div class="fin-sum-item">
+                                    <span class="fin-sum-label">GIẢM GIÁ</span>
+                                    <span class="fin-sum-val" id="lblInvDiscount">0 ₫</span>
+                                </div>
+                                <div class="fin-sum-item highlight-total">
+                                    <span class="fin-sum-label">TỔNG THANH TOÁN</span>
+                                    <span class="fin-sum-val" id="lblInvTotalPayment">0 ₫</span>
+                                </div>
+                            </div>
+
+                            <!-- Table Items -->
+                            <div class="inv-items-table-wrap">
+                                <table class="inv-items-table">
+                                    <thead>
+                                        <tr>
+                                            <th>STT</th>
+                                            <th style="text-align: left;">Tên Hàng Hóa / Dịch Vụ</th>
+                                            <th>ĐVT</th>
+                                            <th>SL</th>
+                                            <th>Đơn Giá</th>
+                                            <th>Thành Tiền</th>
+                                            <th>Xóa</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="invItemsTableBody">
+                                        <!-- Rendered dynamically by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Table Toolbar -->
+                            <div class="inv-table-toolbar">
+                                <button type="button" class="btn-add-inv-item" onclick="InvoiceScanner.addItemRow()">
+                                    <i class="fa-solid fa-plus"></i> Thêm Dòng Món
+                                </button>
+                                <span style="font-size: 11.5px; color: #64748b;" id="lblInvItemCount">0 món</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="invoice-scan-footer">
+                <div class="invoice-footer-left">
+                    <button type="button" class="btn-inv-action-secondary" onclick="InvoiceScanner.showEmptyDropZone()">
+                        <i class="fa-solid fa-arrow-rotate-left"></i> Quét File Khác
+                    </button>
+                    <button type="button" class="btn-inv-action-secondary" onclick="InvoiceScanner.exportToExcel()">
+                        <i class="fa-solid fa-file-excel" style="color: #10b981;"></i> Xuất Excel
+                    </button>
+                </div>
+                <div class="invoice-footer-right">
+                    <button type="button" class="btn-inv-action-secondary" onclick="InvoiceScanner.saveAsSeparateTransactions()" title="Tách mỗi món thành 1 giao dịch riêng trong Sổ">
+                        <i class="fa-solid fa-arrows-split-up-and-left"></i> Tách Khoản Riêng
+                    </button>
+                    <button type="button" class="btn-inv-action-primary" id="btnSaveInvoiceToApp" onclick="InvoiceScanner.saveToSmartFinance()">
+                        <i class="fa-solid fa-floppy-disk"></i> Lưu Vào Sổ Thu Chi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== THANH ĐIỀU HƯỚNG DƯỚI ĐÁY DÀNH CHO ĐIỆN THOẠI (MOBILE BOTTOM NAVIGATION) ==================== -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
         <button type="button" class="mobile-nav-item active" id="btnNavHome" title="Sổ Thu Chi">
@@ -1322,15 +1566,16 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.7.9) -->
-    <script src="js/utils.js?v=1.7.9"></script>
-    <script src="js/data.js?v=1.7.9"></script>
-    <script src="js/supabase-config.js?v=1.7.9"></script>
-    <script src="js/app.js?v=1.7.9"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.0) -->
+    <script src="js/utils.js?v=1.8.0"></script>
+    <script src="js/data.js?v=1.8.0"></script>
+    <script src="js/supabase-config.js?v=1.8.0"></script>
+    <script src="js/invoice-scanner.js?v=1.8.0"></script>
+    <script src="js/app.js?v=1.8.0"></script>
 
     <!-- PWA Offline-First Service Worker Registration & Self-Injection -->
     <script>
-        const CURRENT_APP_VERSION = '1.7.9';
+        const CURRENT_APP_VERSION = '1.8.0';
 
         // 1. Hàm Tự Động Nâng Cấp 1-Chạm (Bypass & Xóa Sạch Mọi Cache Cũ)
         window.handleForceUpdateApp = async function() {
@@ -1338,7 +1583,7 @@
             if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang nâng cấp...</span>';
             
             if (typeof showToast === 'function') {
-                showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải bản v1.7.9...');
+                showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải bản v1.8.0...');
             }
 
             try {
@@ -1381,9 +1626,9 @@
         }
         setTimeout(checkServerAppVersion, 1200);
 
-        // 3. Tự động ghi ngay mã HTML hiện tại vào Cache Storage mới nhất v1.7.9
+        // 3. Tự động ghi ngay mã HTML hiện tại vào Cache Storage mới nhất v1.8.0
         if ('caches' in window) {
-            caches.open('sothuchi-offline-v1.7.9').then(cache => {
+            caches.open('sothuchi-offline-v1.8.0').then(cache => {
                 if (document.documentElement && document.documentElement.outerHTML) {
                     const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
                     cache.put('/index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
@@ -1396,7 +1641,7 @@
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js', { scope: '/' })
                 .then(reg => {
-                    console.log('✅ PWA Offline Service Worker v1.7.9 đã kích hoạt:', reg.scope);
+                    console.log('✅ PWA Offline Service Worker v1.8.0 đã kích hoạt:', reg.scope);
                     reg.update().catch(() => {});
                     
                     // Nếu phát hiện worker mới đang chờ -> Hiện banner cập nhật ngay

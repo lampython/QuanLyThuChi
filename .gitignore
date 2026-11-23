@@ -13,3 +13,9 @@ backup/
 # OS generated
 Thumbs.db
 .DS_Store
+
+# Python Cache
+__pycache__/
+*.pyc
+
+backend/config.json

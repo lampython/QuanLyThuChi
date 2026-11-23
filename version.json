@@ -1,13 +1,14 @@
 {
-  "version": "1.7.9",
-  "build": 179,
+  "version": "1.8.0",
+  "build": 180,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-11-18T12:55:00+07:00",
+  "updatedAt": "2026-11-22T17:25:00+07:00",
   "features": [
-    "Mặc định thời gian xem báo cáo là Tháng Này",
-    "Tối ưu giao diện Nhập Ghi Chú Hàng Loạt tinh gọn & riêng tư",
-    "Phân hệ Quản Lý Công Nợ & Vay Mượn (Debt & Loan Management)",
-    "Thanh điều hướng dưới đáy Mobile (Mobile Bottom Navigation)",
-    "Nút Cập nhật ứng dụng 1-chạm không lo kẹt cache"
+    "Tích hợp tính năng Quét Hóa Đơn & Bill AI (QuickPick Vision thế hệ mới)",
+    "Hỗ trợ ảnh chụp điện thoại (JPG, PNG, WEBP), file PDF đa trang và dán clipboard Ctrl+V",
+    "Trình xem Split-View tương tác cao: Phóng to/thu nhỏ, Kéo di chuyển, Xoay ảnh 90° và đối soát trực quan",
+    "Động cơ Math Self-Audit đối soát số học VND, chống nhầm dấu phẩy và trừ chiết khấu 2 lần",
+    "Tự động phân loại danh mục thông minh và lưu chi tiết từng món con (sub_items) vào Sổ Thu Chi",
+    "Xuất bảng kê hóa đơn đã quét thành file Excel (.xlsx) chuẩn kế toán 1-chạm"
   ]
 }

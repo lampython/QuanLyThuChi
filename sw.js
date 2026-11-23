@@ -1,5 +1,5 @@
-// Sổ Thu Chi - Service Worker v1.7.9 (Network-First Smart Auto-Update Architecture)
-const CACHE_NAME = 'sothuchi-offline-v1.7.9';
+// Sổ Thu Chi - Service Worker v1.8.0 (Network-First Smart Auto-Update Architecture)
+const CACHE_NAME = 'sothuchi-offline-v1.8.0';
 
 const OFFLINE_URLS = [
     '/',
@@ -10,6 +10,7 @@ const OFFLINE_URLS = [
     '/js/utils.js',
     '/js/data.js',
     '/js/supabase-config.js',
+    '/js/invoice-scanner.js',
     '/js/app.js',
     '/libs/fontawesome.min.css',
     '/libs/chart.min.js',

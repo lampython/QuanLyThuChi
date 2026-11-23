@@ -1,11 +1,12 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title Sổ Thu Chi Thông Minh v1.7.5
+title Sổ Thu Chi Thông Minh v1.8.0
 color 0A
 
 echo =====================================================================
-echo           SỔ THU CHI THÔNG MINH - SMARTFINANCE PRO v1.7.5
+echo           SỔ THU CHI THÔNG MINH - SMARTFINANCE PRO v1.8.0
+echo             Tích Hợp QuickPick Vision AI Quét Hóa Đơn Bill
 echo             Phát triển bởi Sếp Lam ^& Trợ lý AI SORA
 echo =====================================================================
 echo.

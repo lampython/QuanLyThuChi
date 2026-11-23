@@ -35,6 +35,12 @@
    - Cơ chế cấn trừ thông minh (Smart Netting): Mượn 1.000.000 ₫ và trả điện nước cấn trừ 340.000 ₫ tự động cấn trừ thành khoản nợ còn lại chính xác là **660.000 ₫**.
    - Đồng bộ 2 chiều (Bidirectional Reconciliation): Thao tác trả nợ, mượn thêm hoặc tất toán trong Sổ Công Nợ tự động sinh giao dịch Thu/Chi tương ứng trong Sổ chính, đảm bảo số dư tài khoản tiền mặt luôn khớp 100%.
    - Chế độ Tài Khoản Demo (1-Click Test): Thử nghiệm toàn bộ quy trình với 1 nút bấm an toàn, tách biệt 100% với dữ liệu thật.
+9. **Quét Hóa Đơn & Bill AI Siêu Cấp (QuickPick Vision Engine v1.8.0)**:
+   - Kế thừa và hợp nhất toàn bộ sức mạnh bóc tách từ phần mềm QuickPick: bóc tách đa định dạng (JPG, PNG, WEBP, PDF đa trang, dán ảnh `Ctrl + V`).
+   - Trình xem Split-View tương tác: Phóng to, thu nhỏ, lăn chuột, kéo di chuyển ảnh, xoay 90° và chỉnh sửa bảng dữ liệu trực tiếp.
+   - Động cơ đối soát toán học Math Self-Audit xử lý chuẩn hóa tiền tệ Việt Nam (VND), chống nhầm dấu phẩy và trừ chiết khấu 2 lần.
+   - Tự động phân loại danh mục thông minh và lưu chi tiết từng món hàng vào `sub_items` của Sổ Thu Chi.
+   - Xuất file Excel (`.xlsx`) chuẩn kế toán chỉ với 1-chạm.
 
 ---
 
