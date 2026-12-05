@@ -5,6 +5,19 @@
 
 const Utils = {
     /**
+     * Escape ký tự đặc biệt HTML chống XSS và vỡ thuộc tính input
+     */
+    escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    /**
      * Định dạng tiền tệ theo VND chuẩn Việt Nam: 100.000 ₫
      */
     formatCurrency(amount, currency = 'VND') {
@@ -245,7 +258,8 @@ const Utils = {
             });
         };
 
-        // ==================== NHÓM 1: CÁC DANH MỤC CHI TIÊU & MỤC ĐÍCH CỤ THỂ (ƯU TIÊN CAO NHẤT) ====================
+        // ==================== NHÓM 1: CÁC DANH MỤC CHI TIÊU (Bỏ qua nếu forceType === 'income') ====================
+        if (forceType !== 'income') {
         // 1.1 Học tập & Con cái (cat_education) - Nhận diện học phí, đóng học
         if (matchAny([
             'học phí', 'hoc phi', 'đóng học phí', 'dong hoc phi', 'đóng học', 'dong hoc', 'tiền học', 'tien hoc',
@@ -343,8 +357,10 @@ const Utils = {
                 emoji: '🎉'
             };
         }
+        } // End forceType !== 'income'
 
-        // ==================== NHÓM 2: CÁC NGUỒN THU NHẬP (INCOME) ====================
+        // ==================== NHÓM 2: CÁC NGUỒN THU NHẬP (Bỏ qua nếu forceType === 'expense') ====================
+        if (forceType !== 'expense') {
         // 2.1 Lương & Thu nhập chính (cat_salary)
         if (matchAny(['lương', 'luong', 'salary', 'payroll', 'thù lao', 'tiền công', 'tiền lương', 'ứng lương', 'lĩnh lương', 'nhận lương', 'lương tháng', 'lương cứng', 'lương ot', 'lương parttime', 'freelance'])) {
             return {
@@ -375,8 +391,8 @@ const Utils = {
             };
         }
 
-        // 2.4 Thu nhập phụ, Quà tặng & Vay mượn thuần túy (cat_income_other)
-        if (matchAny(['bán đồ', 'thanh lý', 'hoàn tiền', 'hoàn thuế', 'được cho tiền', 'được cho', 'được biếu', 'bạn trả nợ', 'đòi nợ', 'thu nợ', 'mượn tiền', 'vay tiền', 'mượn', 'vay', 'mượn chị', 'mượn bà', 'mượn anh', 'mượn em', 'mượn bạn', 'mượn mẹ', 'mượn bố', 'đi vay', 'vay mượn'])) {
+        // 2.4 Thu nhập phụ, Quà tặng & Vay mượn / Thu nợ (cat_income_other)
+        if (matchAny(['bán đồ', 'thanh lý', 'hoàn tiền', 'hoàn thuế', 'được cho tiền', 'được cho', 'được biếu', 'bạn trả nợ', 'khách trả nợ', 'trả nợ', 'thanh toán nợ', 'đòi nợ', 'thu nợ', 'mượn tiền', 'vay tiền', 'mượn', 'vay', 'mượn chị', 'mượn bà', 'mượn anh', 'mượn em', 'mượn bạn', 'mượn mẹ', 'mượn bố', 'đi vay', 'vay mượn'])) {
             return {
                 type: 'income',
                 categoryId: 'cat_income_other',
@@ -384,6 +400,7 @@ const Utils = {
                 emoji: '🤝'
             };
         }
+        } // End forceType !== 'expense'
 
         // Nếu người dùng đã chọn trước loại Thu hoặc Chi mà không đoán được danh mục cụ thể
         if (forceType === 'income') {
@@ -702,11 +719,11 @@ const Utils = {
         let contact = '';
         let action = ''; // 'borrow' (Tôi nợ) | 'repay' (Tôi trả nợ) | 'lend' (Họ nợ tôi) | 'collect' (Thu hồi nợ)
 
-        // 1. Mẫu: "[ai đó] trả nợ [tiền]", "[ai đó] thanh toán nợ"
-        const personRepayMatch = raw.match(/^([a-zA-ZÀ-ỹ\s]+?)\s+(?:trả nợ|trả tiền nợ|thanh toán nợ)\b/i);
+        // 1. Mẫu: "[ai đó] trả nợ [tiền]", "[ai đó] thanh toán nợ" (KHÔNG dùng \b sau chữ "nợ" có dấu tiếng Việt!)
+        const personRepayMatch = raw.match(/^([a-zA-ZÀ-ỹ\s]+?)\s+(?:trả nợ|trả tiền nợ|thanh toán nợ)(?=\s|$|[.,;!?])/i);
         if (personRepayMatch) {
             let name = personRepayMatch[1].trim();
-            if (name && !name.match(/^(?:tôi|mình|em)$/i)) {
+            if (name && !name.match(/^(?:tôi|mình|em|anh|chị|con|bố|mẹ|vợ|chồng|nhà mình)$/i)) {
                 isDebt = true;
                 action = 'collect';
                 contact = this.capitalizeWords(name);
@@ -726,7 +743,7 @@ const Utils = {
 
         // 3. Mẫu: "cho [ai đó] mượn/vay [tiền]"
         if (!isDebt) {
-            const lendMatch = raw.match(/(?:cho)\s+([a-zA-ZÀ-ỹ\s]+?)\s+(?:mượn|vay)\b/i);
+            const lendMatch = raw.match(/(?:cho)\s+([a-zA-ZÀ-ỹ\s]+?)\s+(?:mượn|vay)(?=\s|$|[.,;!?])/i);
             if (lendMatch) {
                 let name = lendMatch[1].trim();
                 if (name) {
@@ -807,16 +824,22 @@ const Utils = {
         let subItems = [];
 
         // 1.1 Ưu tiên cú pháp cấn trừ còn lại: "cấn trừ còn 340k", "còn 340k", "còn lại 340k"
-        const canTruMatch = raw.match(/(?:cấn trừ\s+(?:còn|hết)?|còn lại|còn)\s+(\d+(?:[.,]\d+)?\s*(?:k|tr|trieu|nghìn|ngàn)?)/i);
+        const canTruMatch = raw.match(/(?:cấn trừ\s+(?:còn|hết)?|còn lại|còn)\s+(\d+(?:[.,]\d+)?\s*(?:triệu|trieu|tr|tỷ|ty|tỏi|toi|củ|cu|chai|lít|lit|xị|xi|nghìn|nghin|ngàn|ngan|k|m)?(?:\s*rưỡi|\s*ruoi)?)(?=\s|$|[.,;!?)+-])/i);
         if (canTruMatch) {
             extractedAmount = this.parseSingleAmountToken(canTruMatch[1]);
         }
 
-        // 1.2 Kiểm tra số tiền ở mệnh đề chính (ví dụ: "mượn bà nội 1tr ...", "mượn chị 500k ...")
+        // 1.2 Kiểm tra số tiền ở mệnh đề chính (hỗ trợ đầy đủ Unicode tiếng Việt & "rưỡi", không dùng \b sau chữ có dấu)
         if (!extractedAmount) {
-            const mainAmountMatch = raw.match(/\b(\d+(?:[.,]\d+)?\s*(?:tr|trieu|củ|cu|chai|m|k|nghìn|ngan|ngàn))\b/i);
+            const mainAmountMatch = raw.match(/(?:^|[\s(:+-])(\d+(?:[.,]\d+)?\s*(?:triệu|trieu|tr|tỷ|ty|tỏi|toi|củ|cu|chai|lít|lit|lốp|lop|loét|loet|xị|xi|nghìn|nghin|ngàn|ngan|k|m)(?:\s*rưỡi|\s*ruoi)?)(?=\s|$|[.,;!?)+-])/i);
             if (mainAmountMatch) {
-                extractedAmount = this.parseSingleAmountToken(mainAmountMatch[0]);
+                extractedAmount = this.parseSingleAmountToken(mainAmountMatch[1]);
+            }
+        }
+        if (!extractedAmount) {
+            const halfSlangMatch = raw.match(/(?:^|\s)(nửa\s+(?:củ|cu|chai|lít|lit|xị|xi)|nua\s+(?:cu|chai|lit|xi))(?=\s|$|[.,;!?)+-])/i);
+            if (halfSlangMatch) {
+                extractedAmount = this.parseSingleAmountToken(halfSlangMatch[1]);
             }
         }
 
@@ -898,9 +921,11 @@ const Utils = {
         }
 
         // 2. NHẬN DIỆN LOẠI GIAO DỊCH (THU NHẬP / VAY MƯỢN HAY CHI TIÊU)
+        // Dùng (?=\s|$) thay \b để không bị lỗi Unicode trên chữ tiếng Việt có dấu
         let type = 'expense';
-        const isIncomeHint = /^(?:mượn|vay|nhận|thu|lương|thưởng|được cho|được biếu|đòi nợ|thu nợ)\b/i.test(raw);
-        const isExplicitExpense = /^(?:trả|mua|đóng|chi|tiêu|ăn|uống|đổ xăng)\b/i.test(raw);
+        const isIncomeHint = /^(?:mượn|vay|nhận|thu|lương|thưởng|được cho|được biếu|đòi nợ|thu nợ|bán hàng|bán|hoàn tiền|lãi|cổ tức)(?=\s|$|[.,;!?])/i.test(raw)
+            || /(?:^|\s)(?:tiền lương|nhận lương|lương tháng|được thưởng|khách trả|thu nợ|đòi nợ|bán hàng|hoàn tiền)(?=\s|$|[.,;!?])/i.test(raw);
+        const isExplicitExpense = /^(?:trả|mua|đóng|chi|tiêu|ăn|uống|đổ xăng|góp|nạp|gửi|cho\s+\S+\s+(?:mượn|vay))(?=\s|$|[.,;!?])/i.test(raw);
 
         if (isIncomeHint && !isExplicitExpense) {
             type = 'income';
@@ -908,14 +933,17 @@ const Utils = {
             type = 'expense';
         }
 
-        // 3. NHẬN DIỆN DANH MỤC QUA NLP PREDICTOR
+        // 3. BÓC TÁCH THÔNG TIN CÔNG NỢ & ĐỐI TÁC TRƯỚC ĐỂ CHUẨN HÓA TYPE (vd: "Khách trả nợ 2 củ" -> collect -> income)
+        const debtInfo = this.extractDebtInfo(raw, type, extractedAmount);
+        if (debtInfo && debtInfo.type) {
+            type = debtInfo.type;
+        }
+
+        // 4. NHẬN DIỆN DANH MỤC QUA NLP PREDICTOR (SAU KHI CHỐT ĐÚNG TYPE)
         const pred = this.predictCategory(raw, type);
         let categoryId = pred?.categoryId || (type === 'income' ? 'cat_income_other' : 'cat_unclassified_expense');
         let categoryName = pred?.categoryName || (type === 'income' ? 'Thu nhập & Vay mượn' : 'Chưa phân loại');
         let emoji = pred?.emoji || (type === 'income' ? '🤝' : '❓');
-
-        // 4. BÓC TÁCH THÔNG TIN CÔNG NỢ & ĐỐI TÁC
-        const debtInfo = this.extractDebtInfo(raw, type, extractedAmount);
 
         // Định dạng diễn giải sạch sẽ
         let note = raw;
@@ -955,8 +983,8 @@ const Utils = {
                 continue;
             }
 
-            // 2. Gọt sạch các ký tự đầu dòng bullet points thường gặp trong app Ghi chú: "- ", "* ", "1. ", "• "
-            line = line.replace(/^[\s\-\*•\+\[\]\(\)\d\.\:\>]+\s*/, '').trim();
+            // 2. Gọt sạch bullet points đầu dòng ("- ", "* ", "1. ", "2) ", "• ") nhưng KHÔNG cắt số tiền đầu dòng ("50k ăn sáng")
+            line = line.replace(/^(?:\s*(?:[-*•+>]\s+|\[\s*[xX ]?\s*\]\s*|\d+[\.\)\:\-]\s+))+/, '').trim();
             if (!line) continue;
 
             // 3. Phân tích ngữ nghĩa dòng
@@ -1004,7 +1032,9 @@ const Utils = {
         // 1. Kiểm tra thư viện ExcelJS
         if (!window.ExcelJS) {
             console.error('ExcelJS library is not loaded');
-            alert('Đang nạp thư viện ExcelJS, vui lòng thử lại sau 2 giây!');
+            if (typeof window.showToast === 'function') {
+                window.showToast('⏳ Đang nạp thư viện ExcelJS, vui lòng thử lại sau 2 giây!');
+            }
             return;
         }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Sổ Thu Chi - Quản Lý Tài Chính Cá Nhân & Gia Đình (v1.8.0)</title>
+    <title>Sổ Thu Chi - Quản Lý Tài Chính Cá Nhân & Gia Đình (v1.8.1)</title>
     
     <!-- PWA Primary Meta Tags -->
     <meta name="theme-color" content="#ffffff">
@@ -34,47 +34,51 @@
     <script src="libs/supabase.min.js"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=1.8.0">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.1">
     
     
-    <!-- iOS Cupertino Design & Quick Voice Magic Styles -->
+    <!-- Responsive Desktop + iOS Cupertino Mobile & Quick Voice Magic Styles -->
     <style>
-        /* Viewport Mobile Wrapper */
+        /* Base Viewport Wrapper (Responsive 2 chế độ: Desktop ~1140px & Mobile iOS 100%) */
         body {
-            background-color: #f8fafc;
+            background-color: #f1f5f9;
             color: #0f172a;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            padding: 0;
-            padding-bottom: calc(75px + env(safe-area-inset-bottom, 16px));
+            padding: 16px 20px 32px;
             -webkit-font-smoothing: antialiased;
         }
 
         .app-viewport {
-            max-width: 520px;
+            max-width: 1140px;
             margin: 0 auto;
-            min-height: 100vh;
+            min-height: calc(100vh - 48px);
             background: #ffffff;
             position: relative;
-            box-shadow: 0 0 40px rgba(15, 23, 42, 0.06);
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 12px 36px -8px rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
+            overflow: visible;
         }
 
-        /* 1. Header 1 Hàng Duy Nhất Chuẩn Apple iOS (52px) */
+        /* 1. Header 1 Hàng Duy Nhất Chuẩn Apple iOS / Desktop (z-index > bottom tabbar) */
         .ios-top-bar {
             position: sticky;
             top: 0;
-            z-index: 60;
-            background: rgba(255, 255, 255, 0.95);
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid #e2e8f0;
-            padding: 8px 14px;
+            border-radius: 20px 20px 0 0;
+            padding: 10px 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 52px;
+            gap: 10px;
+            height: 60px;
             box-sizing: border-box;
             width: 100%;
         }
@@ -82,18 +86,95 @@
         .ios-top-left {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
             min-width: 0;
+        }
+
+        .desktop-only-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            flex-shrink: 0;
+        }
+
+        .desktop-brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+        }
+
+        .desktop-brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .desktop-brand-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.2px;
+        }
+
+        .desktop-brand-date {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748b;
         }
 
         .ios-top-right {
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
             flex-shrink: 0;
         }
 
+        .desktop-only-tool {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .desktop-only-tool:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+        }
+
+        .desktop-only-tool.tool-excel {
+            color: #059669;
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+        }
+
+        .desktop-only-tool.tool-excel:hover {
+            background: #d1fae5;
+        }
+
         /* Nút chọn Sổ (Workspace Pill) */
+        .ios-top-bar .header-workspace-select-wrap {
+            position: relative;
+            min-width: 0;
+        }
+
         .ios-ws-btn {
             display: inline-flex;
             align-items: center;
@@ -107,6 +188,13 @@
             color: #0f172a;
             cursor: pointer;
             transition: all 0.15s ease;
+            white-space: nowrap;
+            max-width: 220px;
+        }
+
+        .ios-ws-btn #currentWsName {
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
         }
 
@@ -122,17 +210,19 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 18px;
-            padding: 4px 10px;
-            font-size: 12px;
+            padding: 5px 10px;
+            font-size: 12.5px;
             font-weight: 600;
             color: #0f172a;
             position: relative;
+            height: 36px;
+            box-sizing: border-box;
         }
 
         .ios-period-select-wrap select {
             border: none;
             background: transparent;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 600;
             color: #0f172a;
             outline: none;
@@ -141,21 +231,49 @@
             -webkit-appearance: none;
         }
 
+        /* Thanh chọn khoảng ngày tùy chọn nằm gọn ngay dưới Header (không bung vỡ 52px) */
+        .ios-custom-date-bar {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #eff6ff;
+            border-bottom: 1px solid #bfdbfe;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1e40af;
+            flex-wrap: wrap;
+        }
+
+        .ios-custom-date-bar input[type="date"] {
+            height: 32px;
+            padding: 0 8px;
+            border: 1px solid #93c5fd;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 12.5px;
+            font-weight: 600;
+            outline: none;
+        }
+
         /* Icon tròn tiện ích trên Header */
         .ios-header-icon-btn {
-            width: 34px;
-            height: 34px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             border: 1px solid #e2e8f0;
             background: #ffffff;
             color: #0f172a;
-            font-size: 13.5px;
+            font-size: 14px;
             cursor: pointer;
             position: relative;
             transition: all 0.15s ease;
+            flex-shrink: 0;
         }
 
         .ios-header-icon-btn:active {
@@ -169,24 +287,62 @@
             color: #7c3aed;
         }
 
+        .ios-header-icon-btn.btn-voice-offline.recording {
+            background: #ef4444;
+            border-color: #dc2626;
+            color: #ffffff;
+            animation: pulseHeroVoice 1.2s infinite;
+        }
+
         .ios-avatar-btn {
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
             color: #ffffff;
             border: none;
             font-weight: 700;
-            font-size: 12px;
+            font-size: 13px;
         }
 
-        /* 2. Thẻ Tài Chính Tổng Quan Chuẩn Fintech */
+        /* Dropdown / Popup z-index & chống tràn mép màn hình */
+        .ios-top-bar .ws-dropdown-menu {
+            z-index: 250;
+            max-width: min(300px, calc(100vw - 24px));
+            max-height: 72vh;
+            overflow-y: auto;
+        }
+
+        .ios-top-bar .notif-dropdown-popup {
+            z-index: 250;
+            max-width: calc(100vw - 24px);
+            max-height: 72vh;
+            overflow-y: auto;
+        }
+
+        .ios-top-bar .settings-menu-popup {
+            z-index: 250;
+            width: min(300px, calc(100vw - 24px));
+            max-height: 78vh;
+            overflow-y: auto;
+        }
+
+        /* 2. Hero Grid: Desktop 2 cột (Balance + Quick Actions), Mobile 1 cột */
+        .ios-hero-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 16px;
+            margin: 18px 22px 16px;
+            align-items: stretch;
+        }
+
         .ios-balance-card {
             background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
             border: 1px solid #e2e8f0;
             border-radius: 18px;
-            padding: 16px;
-            margin: 12px 14px 10px;
+            padding: 18px 20px;
+            margin: 0;
             box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
             gap: 12px;
         }
 
@@ -194,10 +350,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 8px;
         }
 
         .ios-balance-label {
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
             color: #64748b;
             letter-spacing: 0.5px;
@@ -205,46 +362,51 @@
         }
 
         .ios-opening-tag {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 600;
-            color: #64748b;
+            color: #475569;
             background: #f1f5f9;
             border: 1px solid #e2e8f0;
-            padding: 2px 8px;
-            border-radius: 6px;
+            padding: 3px 10px;
+            border-radius: 8px;
             cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .ios-opening-tag:hover {
+            background: #e2e8f0;
         }
 
         .ios-balance-num {
-            font-size: 26px;
+            font-size: 30px;
             font-weight: 800;
             color: #2563eb;
-            letter-spacing: -0.5px;
-            line-height: 1.1;
+            letter-spacing: -0.6px;
+            line-height: 1.15;
         }
 
         .ios-balance-stats-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            padding-top: 10px;
+            gap: 12px;
+            padding-top: 12px;
             border-top: 1px solid #f1f5f9;
         }
 
         .ios-stat-item {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
 
         .ios-stat-icon {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
+            font-size: 13px;
             flex-shrink: 0;
         }
 
@@ -254,19 +416,23 @@
         .ios-stat-text {
             display: flex;
             flex-direction: column;
-            line-height: 1.2;
+            line-height: 1.25;
+            min-width: 0;
         }
 
         .ios-stat-label {
-            font-size: 10.5px;
+            font-size: 11px;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
         }
 
         .ios-stat-val {
-            font-size: 13.5px;
+            font-size: 15px;
             font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .ios-stat-val.income { color: #059669; }
@@ -278,29 +444,47 @@
             justify-content: space-between;
             background: #f0fdfa;
             border: 1px solid #ccfbf1;
-            padding: 6px 12px;
+            padding: 8px 12px;
             border-radius: 10px;
-            font-size: 12px;
+            font-size: 13px;
             color: #0f766e;
             cursor: pointer;
             transition: background 0.15s ease;
         }
 
+        .ios-debt-summary-strip:hover,
         .ios-debt-summary-strip:active {
             background: #ccfbf1;
         }
 
-        /* 3. Quick Action Bar 5 Phím Tắt Tròn Chuẩn Fintech */
+        /* 3. Quick Action Bar 5 Phím Tắt Chuẩn Fintech */
+        .ios-quick-actions-wrap {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 16px 14px;
+            box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .ios-quick-actions-heading {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
         .ios-quick-actions-bar {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 10px 6px;
-            margin: 0 14px 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            gap: 8px;
         }
 
         .ios-action-btn {
@@ -308,28 +492,33 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 5px;
+            gap: 7px;
             background: transparent;
             border: none;
             cursor: pointer;
-            padding: 3px;
-            border-radius: 10px;
+            padding: 6px 2px;
+            border-radius: 12px;
             transition: all 0.15s ease;
         }
 
+        .ios-action-btn:hover {
+            background: #f8fafc;
+            transform: translateY(-2px);
+        }
+
         .ios-action-btn:active {
-            transform: scale(0.92);
+            transform: scale(0.93);
         }
 
         .ios-action-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 13px;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+            font-size: 18px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
             transition: all 0.2s ease;
         }
 
@@ -343,7 +532,7 @@
 
         @keyframes pulseHeroVoice {
             0%, 100% { box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35); }
-            50% { box-shadow: 0 4px 20px rgba(109, 40, 217, 0.6); }
+            50% { box-shadow: 0 4px 22px rgba(109, 40, 217, 0.65); }
         }
 
         .ios-action-btn.btn-income .ios-action-icon {
@@ -368,49 +557,52 @@
         }
 
         .ios-action-label {
-            font-size: 10.5px;
+            font-size: 12px;
             font-weight: 700;
             color: #0f172a;
             white-space: nowrap;
         }
 
-        /* 4. Danh Sách Giao Dịch Inset List Chuẩn Apple */
+        /* 4. Khu Vực Danh Sách Giao Dịch (Desktop Bảng chuẩn 7 cột / Mobile Inset Card) */
         .ios-tx-section {
-            padding: 0 14px;
+            padding: 0 22px 24px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
+            flex: 1;
         }
 
-        .ios-tx-header {
+        .ios-tx-toolbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 2px;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .ios-tx-title {
-            font-size: 13.5px;
+            font-size: 15px;
             font-weight: 800;
             color: #0f172a;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
         .ios-tx-badge {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
-            color: #64748b;
+            color: #475569;
             background: #f1f5f9;
-            padding: 2px 7px;
-            border-radius: 6px;
+            padding: 3px 9px;
+            border-radius: 8px;
         }
 
         .ios-filter-bar {
             display: flex;
             gap: 8px;
             align-items: center;
+            min-width: 300px;
         }
 
         .ios-search-input {
@@ -422,19 +614,19 @@
 
         .ios-search-input i {
             position: absolute;
-            left: 10px;
+            left: 11px;
             color: #94a3b8;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .ios-search-input input {
             width: 100%;
-            height: 36px;
-            background: #f1f5f9;
+            height: 38px;
+            background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
-            padding: 0 10px 0 32px;
-            font-size: 12.5px;
+            padding: 0 12px 0 34px;
+            font-size: 13.5px;
             color: #0f172a;
             outline: none;
             transition: all 0.2s ease;
@@ -447,32 +639,91 @@
         }
 
         .ios-type-select {
-            height: 36px;
+            height: 38px;
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
-            padding: 0 8px;
-            font-size: 12px;
+            padding: 0 10px;
+            font-size: 13px;
             font-weight: 600;
             color: #0f172a;
             outline: none;
             cursor: pointer;
         }
 
-        /* 5. Bottom Navigation Bar 5 Nút Chuẩn iOS */
+        /* Desktop Table Styling chuẩn tài chính (Zero-Clipping) */
+        .ios-tx-section .table-responsive-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            overflow-x: auto;
+            background: #ffffff;
+        }
+
+        .ios-tx-section .finance-table-exact {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .ios-tx-section .finance-table-exact thead {
+            display: table-header-group;
+            background: #f8fafc;
+            border-bottom: 1.5px solid #e2e8f0;
+        }
+
+        .ios-tx-section .finance-table-exact thead th {
+            padding: 11px 12px;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        .ios-tx-section .finance-table-exact tbody td {
+            padding: 11px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .ios-tx-section .finance-table-exact tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ios-tx-section .finance-table-exact tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .ios-tx-section .tx-desc-cell {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .ios-tx-section .tx-amount-cell-bold {
+            font-size: 14.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        /* 5. Bottom Navigation Bar (Ẩn trên Desktop > 768px, Hiện chuẩn iOS trên Mobile <= 768px) */
         .ios-bottom-tabbar {
+            display: none;
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            max-width: 520px;
             margin: 0 auto;
-            background: rgba(255, 255, 255, 0.94);
+            background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-top: 1px solid #e2e8f0;
-            padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 16px));
-            display: flex;
+            padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 12px));
             align-items: center;
             justify-content: space-around;
             z-index: 90;
@@ -488,7 +739,7 @@
             border: none;
             color: #64748b;
             cursor: pointer;
-            padding: 4px 6px;
+            padding: 4px 4px;
             transition: all 0.15s ease;
             position: relative;
             flex: 1;
@@ -504,10 +755,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
         }
 
         .ios-tab-label {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
             letter-spacing: 0.1px;
             white-space: nowrap;
@@ -517,7 +769,7 @@
         .ios-tab-center-voice {
             position: relative;
             top: -14px;
-            flex: 0 0 54px;
+            flex: 0 0 56px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -543,6 +795,204 @@
             transform: scale(0.92);
         }
 
+        /* ==================== RESPONSIVE MOBILE (<= 768px) ==================== */
+        @media (max-width: 768px) {
+            body {
+                padding: 0 0 calc(84px + env(safe-area-inset-bottom, 16px)) 0;
+                background: #f8fafc;
+            }
+
+            .app-viewport {
+                max-width: 100%;
+                min-height: 100vh;
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .desktop-only-brand,
+            .desktop-only-tool,
+            .ios-quick-actions-heading {
+                display: none !important;
+            }
+
+            .ios-top-bar {
+                height: 52px;
+                padding: 6px 12px;
+                border-radius: 0;
+                gap: 6px;
+            }
+
+            .ios-top-left {
+                gap: 6px;
+                flex: 1;
+                min-width: 0;
+            }
+
+            .ios-ws-btn {
+                padding: 5px 9px;
+                font-size: 12px;
+                max-width: 100%;
+                min-width: 0;
+            }
+
+            .ios-top-right {
+                gap: 5px;
+            }
+
+            .ios-period-select-wrap {
+                height: 34px;
+                padding: 4px 7px;
+                font-size: 12px;
+                gap: 2px;
+            }
+
+            .ios-period-select-wrap select {
+                font-size: 12px;
+                width: auto;
+                padding-right: 0;
+            }
+
+            .ios-header-icon-btn {
+                width: 34px;
+                height: 34px;
+                font-size: 13.5px;
+            }
+
+            .ios-top-bar .notif-dropdown-popup {
+                right: -40px;
+                width: min(310px, calc(100vw - 24px));
+            }
+
+            .ios-top-bar .settings-menu-popup {
+                right: 0;
+                width: min(295px, calc(100vw - 24px));
+                max-height: 76vh;
+            }
+
+            .ios-hero-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin: 12px 12px 10px;
+            }
+
+            .ios-balance-card {
+                padding: 15px 16px;
+                border-radius: 16px;
+                gap: 10px;
+            }
+
+            .ios-balance-num {
+                font-size: 26px;
+            }
+
+            .ios-stat-val {
+                font-size: 14px;
+            }
+
+            .ios-quick-actions-wrap {
+                padding: 10px 6px;
+                border-radius: 16px;
+            }
+
+            .ios-quick-actions-bar {
+                gap: 4px;
+            }
+
+            .ios-action-icon {
+                width: 42px;
+                height: 42px;
+                border-radius: 13px;
+                font-size: 16px;
+            }
+
+            .ios-action-label {
+                font-size: 11px;
+            }
+
+            .ios-tx-section {
+                padding: 0 12px 14px;
+                gap: 10px;
+            }
+
+            .ios-tx-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .ios-filter-bar {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .ios-tx-section .table-responsive-box {
+                border: none;
+                border-radius: 0;
+                background: transparent;
+                overflow: visible;
+            }
+
+            .ios-tx-section .finance-table-exact thead {
+                display: none !important;
+            }
+
+            .ios-tx-section .tx-desc-cell {
+                font-size: 14px !important;
+            }
+
+            .ios-tx-section .tx-time-sub-tag {
+                font-size: 9.5px !important;
+                letter-spacing: 0 !important;
+                margin-top: 2px;
+            }
+
+            .ios-tx-section .tx-mobile-meta,
+            .ios-tx-section .meta-cat {
+                font-size: 11.5px !important;
+                font-style: normal !important;
+            }
+
+            .ios-bottom-tabbar {
+                display: flex !important;
+            }
+        }
+
+        /* ==================== FLUENT / IOS TOAST NOTIFICATION ==================== */
+        .fluent-toast-popup {
+            display: none;
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            z-index: 120000;
+            background: rgba(15, 23, 42, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: 14px;
+            font-size: 13.5px;
+            font-weight: 600;
+            line-height: 1.45;
+            max-width: min(440px, calc(100vw - 28px));
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            opacity: 0;
+            transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            white-space: pre-line;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .fluent-toast-popup.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
         /* ==================== 6. QUICK VOICE LISTENING BOTTOM SHEET ==================== */
         .voice-sheet-overlay {
             position: fixed;
@@ -552,10 +1002,13 @@
             bottom: 0;
             background: rgba(15, 23, 42, 0.5);
             backdrop-filter: blur(6px);
-            z-index: 120;
+            z-index: 1200;
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.25s ease, visibility 0.25s ease;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
         }
 
         .voice-sheet-overlay.active {
@@ -564,24 +1017,38 @@
         }
 
         .voice-sheet-card {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            width: 100%;
             max-width: 520px;
             margin: 0 auto;
             background: #ffffff;
             border-top-left-radius: 24px;
             border-top-right-radius: 24px;
             box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
-            z-index: 121;
+            z-index: 1201;
             transform: translateY(100%);
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            max-height: 85vh;
+            max-height: 88vh;
             display: flex;
             flex-direction: column;
             padding-bottom: calc(16px + env(safe-area-inset-bottom, 16px));
             overflow: hidden;
+        }
+
+        @media (min-width: 769px) {
+            .voice-sheet-overlay {
+                align-items: center;
+            }
+            .voice-sheet-card {
+                border-radius: 24px;
+                transform: scale(0.94);
+                opacity: 0;
+                padding-bottom: 18px;
+                transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+            }
+            .voice-sheet-overlay.active .voice-sheet-card {
+                transform: scale(1);
+                opacity: 1;
+            }
         }
 
         .voice-sheet-overlay.active .voice-sheet-card {
@@ -614,19 +1081,20 @@
         }
 
         .voice-sheet-body {
-            padding: 20px 18px;
+            padding: 18px 18px 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 16px;
+            gap: 14px;
+            overflow-y: auto;
         }
 
         /* Voice Visualizer Sóng Âm */
         .voice-visualizer-box {
             position: relative;
-            width: 90px;
-            height: 90px;
+            width: 88px;
+            height: 88px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -651,12 +1119,12 @@
         }
 
         .voice-mic-main-btn {
-            width: 72px;
-            height: 72px;
+            width: 70px;
+            height: 70px;
             border-radius: 50%;
             background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
             color: #ffffff;
-            font-size: 28px;
+            font-size: 26px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -677,8 +1145,7 @@
             display: flex;
             align-items: center;
             gap: 4px;
-            height: 24px;
-            margin-top: 4px;
+            height: 22px;
         }
 
         .voice-wave-bar {
@@ -690,13 +1157,13 @@
         }
 
         .voice-wave-bar:nth-child(2) { animation-delay: 0.15s; height: 16px; }
-        .voice-wave-bar:nth-child(3) { animation-delay: 0.3s; height: 24px; }
+        .voice-wave-bar:nth-child(3) { animation-delay: 0.3s; height: 22px; }
         .voice-wave-bar:nth-child(4) { animation-delay: 0.45s; height: 14px; }
         .voice-wave-bar:nth-child(5) { animation-delay: 0.6s; height: 8px; }
 
         @keyframes waveBar {
             0% { height: 6px; }
-            100% { height: 26px; }
+            100% { height: 24px; }
         }
 
         .voice-status-text {
@@ -719,11 +1186,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            line-height: 1.4;
+            line-height: 1.45;
         }
 
         .voice-hint-examples {
-            font-size: 11.5px;
+            font-size: 12px;
             color: #64748b;
             line-height: 1.5;
         }
@@ -760,13 +1227,13 @@
         .voice-type-badge.expense { background: #fef2f2; color: #dc2626; }
 
         .voice-parsed-amount {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 800;
             letter-spacing: -0.3px;
         }
 
         .voice-parsed-note {
-            font-size: 13.5px;
+            font-size: 14px;
             font-weight: 600;
             color: #0f172a;
         }
@@ -774,7 +1241,7 @@
         /* Nút hành động nhanh trong Voice Sheet */
         .voice-actions-group {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             width: 100%;
         }
 
@@ -816,13 +1283,52 @@
             gap: 5px;
         }
 
+        .btn-voice-cancel-retry {
+            flex: 0.9;
+            height: 44px;
+            border-radius: 12px;
+            background: #fef2f2;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid #fecaca;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-voice-offline-fallback {
+            width: 100%;
+            min-height: 38px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #f5f3ff;
+            color: #6d28d9;
+            border: 1px solid #ddd6fe;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background 0.15s ease;
+        }
+
+        .btn-voice-offline-fallback:hover {
+            background: #ede9fe;
+        }
+
         .voice-auto-save-progress {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             color: #059669;
             display: flex;
             align-items: center;
-            gap: 5px;
+            justify-content: flex-start;
+            gap: 6px;
         }
     </style>
 
@@ -830,15 +1336,23 @@
 <body>
 
     <div class="app-viewport">
-        <!-- ==================== 1. HEADER 1 HÀNG DUY NHẤT CHUẨN APPLE IOS (52px) ==================== -->
+        <!-- ==================== 1. HEADER 1 HÀNG DUY NHẤT (DESKTOP 60px / MOBILE 52px) ==================== -->
         <header class="ios-top-bar" id="appHeaderExact">
-            <!-- Cụm bên trái: Tên Sổ & Icon -->
+            <!-- Cụm bên trái: Brand Desktop + Nút chọn Sổ -->
             <div class="ios-top-left">
+                <div class="desktop-only-brand">
+                    <div class="desktop-brand-logo"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="desktop-brand-text">
+                        <span class="desktop-brand-title">SỔ THU CHI</span>
+                        <span class="desktop-brand-date" id="todayDateText">Hôm nay</span>
+                    </div>
+                </div>
+
                 <div class="header-workspace-select-wrap" id="headerWsSelectWrap">
                     <button type="button" class="ios-ws-btn" id="btnWsSelectorToggle" title="Đổi sổ thu chi">
                         <span id="currentWsIcon">📁</span>
                         <span id="currentWsName">Home</span>
-                        <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: #64748b;"></i>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: #64748b; flex-shrink: 0;"></i>
                     </button>
 
                     <!-- Dropdown Menu Danh Sách Sổ -->
@@ -848,17 +1362,14 @@
                         <div class="ws-menu-actions" id="wsMenuActions"></div>
                     </div>
                 </div>
-
-                <!-- Ẩn thẻ brand phụ trên mobile để bảo toàn 1 hàng -->
-                <span id="todayDateText" style="display: none;">Thứ Hai, ngày 17/08/2026</span>
             </div>
 
-            <!-- Cụm bên phải: Kỳ Lọc -> Ghi Âm Ngoại Tuyến -> Chuông -> User Avatar -->
+            <!-- Cụm bên phải: Kỳ Lọc -> Nút nhanh Desktop -> Ghi Âm Ngoại Tuyến -> Chuông -> User Avatar -->
             <div class="ios-top-right">
                 <!-- 1. Bộ lọc thời gian -->
                 <div class="ios-period-select-wrap">
                     <i class="fa-regular fa-calendar" style="color: #2563eb; margin-right: 4px; font-size: 11px;"></i>
-                    <select id="periodFilter" class="period-select-field">
+                    <select id="periodFilter" class="period-select-field" aria-label="Chọn khoảng thời gian">
                         <option value="this_month" selected>Tháng này</option>
                         <option value="today">Hôm nay</option>
                         <option value="yesterday">Hôm qua</option>
@@ -868,15 +1379,19 @@
                     </select>
                 </div>
 
-                <!-- Custom Date Inputs (Ẩn mặc định) -->
-                <div class="custom-date-inputs" id="customDateInputs" style="display: none;">
-                    <input type="date" id="filterStartDate" class="date-input-mini">
-                    <span class="date-sep">→</span>
-                    <input type="date" id="filterEndDate" class="date-input-mini">
-                </div>
+                <!-- 1.2 Nút tiện ích nhanh chỉ hiện trên Web Desktop (>768px) -->
+                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenReports')?.click()" title="Báo cáo & Biểu đồ phân tích">
+                    <i class="fa-solid fa-chart-column" style="color: #2563eb;"></i> <span>Báo Cáo</span>
+                </button>
+                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenBatchNotes')?.click()" title="Dán ghi chú hàng loạt từ Zalo, Keep, Notes">
+                    <i class="fa-solid fa-paste" style="color: #6366f1;"></i> <span>Dán Note</span>
+                </button>
+                <button type="button" class="desktop-only-tool tool-excel" onclick="document.getElementById('btnExportCsv')?.click()" title="Xuất sổ thu chi ra file Excel (.xlsx)">
+                    <i class="fa-solid fa-file-excel"></i> <span>Xuất Excel</span>
+                </button>
 
-                <!-- 2. Nút Ghi Âm Ngoại Tuyến 1 Chạm -->
-                <button type="button" class="ios-header-icon-btn btn-voice-offline" id="btnHeaderOfflineRecord" title="Ghi âm ngoại tuyến">
+                <!-- 2. Nút Ghi Âm Ngoại Tuyến 1 Chạm (Hiển thị trên cả Desktop & Mobile) -->
+                <button type="button" class="ios-header-icon-btn btn-voice-offline" id="btnHeaderOfflineRecord" title="Ghi âm ngoại tuyến 1 chạm (hoặc bấm số đếm để mở Sổ tạm)">
                     <i class="fa-solid fa-microphone" id="headerOfflineMicIcon"></i>
                     <span class="offline-memos-badge" id="offlineMemosBadgeCount" style="display: none;">0</span>
                 </button>
@@ -957,14 +1472,14 @@
                             <div class="menu-divider"></div>
                             <div class="menu-group-label" style="font-size: 10px; font-weight: 700; color: #94a3b8; padding: 4px 10px; text-transform: uppercase;">Tiện ích & Cập nhật</div>
                             
-                            <button type="button" class="menu-item-btn" id="btnMenuInvoiceScan" onclick="InvoiceScanner.openModal();" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                            <button type="button" class="menu-item-btn" id="btnMenuInvoiceScan" onclick="document.getElementById('settingsMenuPopup')?.classList.remove('active'); InvoiceScanner.openModal();" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
                                 <i class="fa-solid fa-receipt" style="color: #16a34a;"></i> <span>Quét Hóa Đơn / Bill AI</span>
                                 <span style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #16a34a; color: #ffffff; font-weight: 800; margin-left: auto;">QuickPick ⚡</span>
                             </button>
 
                             <button type="button" class="menu-item-btn btn-menu-force-update" id="btnMenuForceUpdate" onclick="handleForceUpdateApp()" style="background: #eff6ff; border: 1px solid #bfdbfe;">
-                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.8.0)</span>
-                                <span style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #2563eb; color: #ffffff; font-weight: 800; margin-left: auto;">Nâng cấp 🔥</span>
+                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.8.1)</span>
+                                <span style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #2563eb; color: #ffffff; font-weight: 800; margin-left: auto;">Mới nhất 🔥</span>
                             </button>
 
                             <button type="button" class="menu-item-btn" id="btnExportCsv">
@@ -982,9 +1497,14 @@
                                 <input type="checkbox" id="toggleDailyReminder" style="accent-color: var(--primary); cursor: pointer; width: 16px; height: 16px;">
                             </div>
 
-                            <button type="button" class="menu-item-btn" id="btnMenuOfflineMemos" onclick="document.getElementById('offlineVoiceModal').classList.add('active'); renderOfflineMemosList();">
+                            <button type="button" class="menu-item-btn" id="btnMenuOfflineMemos">
                                 <i class="fa-solid fa-microphone-lines" style="color: #8b5cf6;"></i> <span>Sổ tạm ghi âm offline</span>
                                 <span class="badge-memos-menu" id="menuMemosCountBadge" style="display: none;">0</span>
+                            </button>
+
+                            <button type="button" class="menu-item-btn" id="btnOpenGeminiConfigModal">
+                                <i class="fa-solid fa-wand-magic-sparkles" style="color: #7c3aed;"></i> <span>Cấu hình Gemini AI</span>
+                                <span class="badge-gemini-status" id="badgeGeminiStatus" style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #ede9fe; color: #7c3aed; font-weight: 700; margin-left: auto;">Key</span>
                             </button>
 
                             <button type="button" class="menu-item-btn" id="btnInstallPwa" onclick="handleInstallPwaApp()">
@@ -1027,26 +1547,32 @@
                     </div>
                 </div>
 
-                <!-- Ẩn các nút desktop cũ trên header nhưng giữ ID trong DOM -->
+                <!-- Ẩn các nút desktop cũ trên header nhưng giữ ID trong DOM để tương thích app.js -->
                 <button id="btnOpenReports" style="display: none !important;"></button>
                 <button id="btnOpenDebtsModal" style="display: none !important;"></button>
                 <button id="btnOpenInvoiceScan" style="display: none !important;"></button>
                 <span id="headerDebtsBadge" style="display: none !important;"></span>
-                <button id="btnOpenGeminiConfigModal" style="display: none !important;"></button>
-                <span id="badgeGeminiStatus" style="display: none !important;"></span>
                 <button id="btnToggleDemoMode" style="display: none !important;"></button>
                 <span id="demoModeMenuText" style="display: none !important;"></span>
                 <span id="badgeDemoStatus" style="display: none !important;"></span>
             </div>
         </header>
 
+        <!-- Thanh Chọn Khoảng Ngày Tùy Chọn (Nằm gọn dưới Header, KHÔNG phá chiều cao 52px) -->
+        <div class="ios-custom-date-bar" id="customDateInputs" style="display: none;">
+            <span>📅 Từ:</span>
+            <input type="date" id="filterStartDate" aria-label="Từ ngày">
+            <span>→ Đến:</span>
+            <input type="date" id="filterEndDate" aria-label="Đến ngày">
+        </div>
+
         <!-- Banners Thông Báo -->
         <div class="update-app-banner" id="updateAppBanner" style="display: none;">
             <div class="update-banner-left">
                 <span class="update-pulse-icon">🚀</span>
                 <div class="update-banner-text">
-                    <strong>Đã có phiên bản mới v1.8.0!</strong>
-                    <span>Quét Hóa Đơn QuickPick AI Vision & Giao diện iOS mới.</span>
+                    <strong>Đã có phiên bản mới v1.8.1!</strong>
+                    <span>Giao diện chuẩn Web & Mobile iOS + Tinh túy Ghi Âm 1-Chạm & Quét Bill AI.</span>
                 </div>
             </div>
             <div class="update-banner-actions">
@@ -1076,139 +1602,148 @@
             </div>
         </div>
 
-        <!-- ==================== 2. THẺ TỔNG QUAN TÀI CHÍNH (BALANCE CARD) ==================== -->
-        <section class="ios-balance-card">
-            <div class="ios-balance-top">
-                <span class="ios-balance-label">Số Dư Hiện Tại</span>
-                <span class="ios-opening-tag" id="mobileOpeningBalanceTag" title="Bấm để sửa Số dư đầu kỳ">
-                    Đầu kỳ: <span id="subOpeningBalance">0 đ</span> <i class="fa-solid fa-pen" style="font-size: 8.5px;"></i>
-                </span>
-            </div>
+        <!-- ==================== 2 & 3. HERO GRID: THẺ TÀI CHÍNH + QUICK ACTION BAR ==================== -->
+        <div class="ios-hero-grid">
+            <!-- THẺ TỔNG QUAN TÀI CHÍNH (BALANCE CARD) -->
+            <section class="ios-balance-card">
+                <div class="ios-balance-top">
+                    <span class="ios-balance-label">Số Dư Hiện Tại</span>
+                    <span class="ios-opening-tag" id="mobileOpeningBalanceTag" title="Bấm để sửa Số dư đầu kỳ">
+                        Đầu kỳ: <span id="subOpeningBalance">0 đ</span> <i class="fa-solid fa-pen" style="font-size: 8.5px;"></i>
+                    </span>
+                </div>
 
-            <div class="ios-balance-num" id="totalBalanceVal">
-                0 đ
-            </div>
+                <div class="ios-balance-num" id="totalBalanceVal">
+                    0 đ
+                </div>
 
-            <div class="ios-balance-stats-row">
-                <div class="ios-stat-item">
-                    <div class="ios-stat-icon income"><i class="fa-solid fa-arrow-down"></i></div>
-                    <div class="ios-stat-text">
-                        <span class="ios-stat-label">Tổng Thu</span>
-                        <span class="ios-stat-val income" id="totalIncomeVal">+0 đ</span>
-                        <span id="subTotalIncome" style="display: none;">0 đ</span>
-                        <span id="incomeCountLabel" style="display: none;">0 khoản thu</span>
+                <div class="ios-balance-stats-row">
+                    <div class="ios-stat-item">
+                        <div class="ios-stat-icon income"><i class="fa-solid fa-arrow-down"></i></div>
+                        <div class="ios-stat-text">
+                            <span class="ios-stat-label">Tổng Thu</span>
+                            <span class="ios-stat-val income" id="totalIncomeVal">+0 đ</span>
+                            <span id="subTotalIncome" style="display: none;">0 đ</span>
+                            <span id="incomeCountLabel" style="display: none;">0 khoản thu</span>
+                        </div>
+                    </div>
+
+                    <div class="ios-stat-item">
+                        <div class="ios-stat-icon expense"><i class="fa-solid fa-arrow-up"></i></div>
+                        <div class="ios-stat-text">
+                            <span class="ios-stat-label">Tổng Chi</span>
+                            <span class="ios-stat-val expense" id="totalExpenseVal">-0 đ</span>
+                            <span id="subTotalExpense" style="display: none;">0 đ</span>
+                            <span id="expenseCountLabel" style="display: none;">0 khoản chi</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="ios-stat-item">
-                    <div class="ios-stat-icon expense"><i class="fa-solid fa-arrow-up"></i></div>
-                    <div class="ios-stat-text">
-                        <span class="ios-stat-label">Tổng Chi</span>
-                        <span class="ios-stat-val expense" id="totalExpenseVal">-0 đ</span>
-                        <span id="subTotalExpense" style="display: none;">0 đ</span>
-                        <span id="expenseCountLabel" style="display: none;">0 khoản chi</span>
+                <!-- Thanh tóm tắt Công Nợ mini -->
+                <div class="ios-debt-summary-strip" id="mobileDebtQuickStrip" title="Chạm để mở Sổ Quản Lý Công Nợ">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-handshake"></i>
+                        <span>Sổ Công Nợ: <b id="mobileDebtBalanceVal">0 ₫</b></span>
+                        <span id="subDebtBalanceVal" style="display: none;">0 đ</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <span class="badge-debts-count" id="mobileDebtCountBadge" style="font-size: 11px; font-weight: 700; background: #ccfbf1; padding: 2px 7px; border-radius: 5px;">0 khoản</span>
+                        <i class="fa-solid fa-chevron-right" style="font-size: 10px; opacity: 0.6;"></i>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Thanh tóm tắt Công Nợ mini -->
-            <div class="ios-debt-summary-strip" id="mobileDebtQuickStrip" title="Chạm để mở Sổ Quản Lý Công Nợ">
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <i class="fa-solid fa-handshake"></i>
-                    <span>Sổ Công Nợ: <b id="mobileDebtBalanceVal">0 ₫</b></span>
-                    <span id="subDebtBalanceVal" style="display: none;">0 đ</span>
+            <!-- QUICK ACTION BAR (5 PHÍM TẮT TRÒN CHUẨN FINTECH) -->
+            <section class="ios-quick-actions-wrap">
+                <div class="ios-quick-actions-heading">
+                    <span>⚡ Thao Tác Nhanh</span>
+                    <span style="font-size: 11px; color: #7c3aed; font-weight: 700;">🎙️ Nói là xong trong 3s</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 4px;">
-                    <span class="badge-debts-count" id="mobileDebtCountBadge" style="font-size: 10.5px; font-weight: 700; background: #ccfbf1; padding: 1px 6px; border-radius: 4px;">0 khoản</span>
-                    <i class="fa-solid fa-chevron-right" style="font-size: 9px; opacity: 0.6;"></i>
-                </div>
-            </div>
-        </section>
+                <div class="ios-quick-actions-bar">
+                    <!-- Nút 1: HERO - Nói Thu Chi 1 Chạm -->
+                    <button type="button" class="ios-action-btn btn-hero-voice" id="btnQuickVoiceAction" onclick="QuickVoiceController.openVoiceSheet()" title="Bấm 1 chạm để nói thu chi bằng tiếng Việt">
+                        <div class="ios-action-icon">
+                            <i class="fa-solid fa-microphone-lines"></i>
+                        </div>
+                        <span class="ios-action-label" style="color: #6d28d9; font-weight: 800;">Nói 🎙️</span>
+                    </button>
 
-        <!-- ==================== 3. QUICK ACTION BAR (5 PHÍM TẮT TRÒN CHUẨN FINTECH) ==================== -->
-        <section class="ios-quick-actions-bar">
-            <!-- Nút 1: HERO - Nói Thu Chi 1 Chạm -->
-            <button type="button" class="ios-action-btn btn-hero-voice" id="btnQuickVoiceAction" onclick="QuickVoiceController.openVoiceSheet()" title="Bấm 1 chạm để nói thu chi bằng tiếng Việt">
-                <div class="ios-action-icon">
-                    <i class="fa-solid fa-microphone-lines"></i>
-                </div>
-                <span class="ios-action-label" style="color: #6d28d9; font-weight: 800;">Nói 🎙️</span>
-            </button>
+                    <!-- Nút 2: Thêm Thu (Không đặt onclick trùng lặp vì app.js đã gắn addEventListener) -->
+                    <button type="button" class="ios-action-btn btn-income" id="openIncomeModalBtn" title="Thêm khoản thu nhập (+)">
+                        <div class="ios-action-icon">
+                            <i class="fa-solid fa-plus"></i>
+                        </div>
+                        <span class="ios-action-label">Thu (+)</span>
+                    </button>
 
-            <!-- Nút 2: Thêm Thu -->
-            <button type="button" class="ios-action-btn btn-income" id="openIncomeModalBtn" onclick="handleOpenIncomeModal()" title="Thêm khoản thu nhập (+)">
-                <div class="ios-action-icon">
-                    <i class="fa-solid fa-plus"></i>
-                </div>
-                <span class="ios-action-label">Thu (+)</span>
-            </button>
+                    <!-- Nút 3: Thêm Chi (Không đặt onclick trùng lặp vì app.js đã gắn addEventListener) -->
+                    <button type="button" class="ios-action-btn btn-expense" id="openExpenseModalBtn" title="Thêm khoản chi tiêu (-)">
+                        <div class="ios-action-icon">
+                            <i class="fa-solid fa-minus"></i>
+                        </div>
+                        <span class="ios-action-label">Chi (-)</span>
+                    </button>
 
-            <!-- Nút 3: Thêm Chi -->
-            <button type="button" class="ios-action-btn btn-expense" id="openExpenseModalBtn" onclick="handleOpenExpenseModal()" title="Thêm khoản chi tiêu (-)">
-                <div class="ios-action-icon">
-                    <i class="fa-solid fa-minus"></i>
-                </div>
-                <span class="ios-action-label">Chi (-)</span>
-            </button>
+                    <!-- Nút 4: Quét Hóa Đơn AI -->
+                    <button type="button" class="ios-action-btn btn-scan" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền bằng QuickPick Vision AI">
+                        <div class="ios-action-icon">
+                            <i class="fa-solid fa-receipt"></i>
+                        </div>
+                        <span class="ios-action-label" style="color: #2563eb;">Quét Bill ⚡</span>
+                    </button>
 
-            <!-- Nút 4: Quét Hóa Đơn AI -->
-            <button type="button" class="ios-action-btn btn-scan" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền bằng QuickPick Vision AI">
-                <div class="ios-action-icon">
-                    <i class="fa-solid fa-receipt"></i>
+                    <!-- Nút 5: Sổ Công Nợ -->
+                    <button type="button" class="ios-action-btn btn-debt" id="btnTableOpenDebts" title="Mở Sổ Quản Lý Công Nợ & Vay Mượn">
+                        <div class="ios-action-icon">
+                            <i class="fa-solid fa-handshake"></i>
+                        </div>
+                        <span class="ios-action-label">Công Nợ</span>
+                    </button>
                 </div>
-                <span class="ios-action-label" style="color: #2563eb;">Quét Bill ⚡</span>
-            </button>
 
-            <!-- Nút 5: Sổ Công Nợ -->
-            <button type="button" class="ios-action-btn btn-debt" id="btnTableOpenDebts" title="Mở Sổ Quản Lý Công Nợ & Vay Mượn">
-                <div class="ios-action-icon">
-                    <i class="fa-solid fa-handshake"></i>
-                </div>
-                <span class="ios-action-label">Công Nợ</span>
-            </button>
-
-            <!-- Giữ các element ẩn để bảo toàn code JS -->
-            <button id="btnBatchImportPill" style="display: none !important;"></button>
-            <span id="tableDebtsBadge" style="display: none !important;"></span>
-            <div id="mobileInvoiceQuickStrip" style="display: none !important;"></div>
-            <span id="btnDebtQuickSummary" style="display: none !important;"></span>
-            <span id="btnEditOpeningBalanceDesktop" style="display: none !important;"></span>
-        </section>
+                <!-- Giữ các element ẩn để bảo toàn code JS -->
+                <button id="btnBatchImportPill" style="display: none !important;"></button>
+                <span id="tableDebtsBadge" style="display: none !important;"></span>
+                <div id="mobileInvoiceQuickStrip" style="display: none !important;"></div>
+                <span id="btnDebtQuickSummary" style="display: none !important;"></span>
+                <span id="btnEditOpeningBalanceDesktop" style="display: none !important;"></span>
+            </section>
+        </div>
 
         <!-- ==================== 4. DANH SÁCH GIAO DỊCH CHI TIẾT ==================== -->
         <main class="ios-tx-section">
-            <div class="ios-tx-header">
+            <div class="ios-tx-toolbar">
                 <div class="ios-tx-title">
                     <span>GIAO DỊCH CHI TIẾT</span>
                     <span class="ios-tx-badge" id="tableTxCount">0 giao dịch</span>
                 </div>
-            </div>
 
-            <!-- Thanh tìm kiếm & lọc 1 hàng tinh gọn -->
-            <div class="ios-filter-bar">
-                <div class="ios-search-input">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="searchInput" placeholder="Tìm kiếm khoản chi, thu, ghi chú...">
+                <!-- Thanh tìm kiếm & lọc 1 hàng tinh gọn -->
+                <div class="ios-filter-bar">
+                    <div class="ios-search-input">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchInput" placeholder="Tìm kiếm khoản chi, thu, ghi chú...">
+                    </div>
+                    <select id="typeFilter" class="ios-type-select" aria-label="Lọc theo loại giao dịch">
+                        <option value="all">Tất cả</option>
+                        <option value="expense">Khoản chi (-)</option>
+                        <option value="income">Khoản thu (+)</option>
+                    </select>
                 </div>
-                <select id="typeFilter" class="ios-type-select">
-                    <option value="all">Tất cả</option>
-                    <option value="expense">Khoản chi (-)</option>
-                    <option value="income">Khoản thu (+)</option>
-                </select>
             </div>
 
-            <!-- Table Content (Responsive thành Inset Cards trên mobile qua CSS) -->
+            <!-- Table Content (Desktop: Bảng 7 cột chuẩn tài chính / Mobile: Inset Cards qua CSS) -->
             <div class="table-responsive-box">
                 <table class="finance-table-exact">
-                    <thead style="display: none;">
+                    <thead>
                         <tr>
-                            <th>STT</th>
-                            <th>LOẠI</th>
-                            <th>THỜI GIAN</th>
+                            <th style="width: 60px; text-align: center;">STT</th>
+                            <th style="width: 96px; text-align: center;">LOẠI</th>
+                            <th style="width: 155px;">THỜI GIAN</th>
                             <th>NỘI DUNG</th>
-                            <th>DANH MỤC</th>
-                            <th>SỐ TIỀN</th>
-                            <th id="actionHeaderCol">THAO TÁC</th>
+                            <th style="width: 165px;">DANH MỤC</th>
+                            <th style="width: 155px; text-align: right;">SỐ TIỀN</th>
+                            <th style="width: 88px; text-align: center;" id="actionHeaderCol">THAO TÁC</th>
                         </tr>
                     </thead>
                     <tbody id="txTableBody">
@@ -1352,7 +1887,15 @@
                     <button type="button" class="btn-voice-edit-form" onclick="QuickVoiceController.openInDetailedForm()">
                         <i class="fa-solid fa-pen-to-square"></i> Sửa Form
                     </button>
+                    <button type="button" class="btn-voice-cancel-retry" id="btnVoiceCancelRetry" onclick="QuickVoiceController.cancelAndRetry()" title="Hủy đếm ngược và nói lại">
+                        <i class="fa-solid fa-rotate-right"></i> Hủy
+                    </button>
                 </div>
+
+                <!-- Chuyển nhanh sang Ghi âm ngoại tuyến (khi mất mạng hoặc câu dài) -->
+                <button type="button" class="btn-voice-offline-fallback" id="btnVoiceSwitchOffline" onclick="QuickVoiceController.switchToOfflineRecording()">
+                    <i class="fa-solid fa-tower-broadcast"></i> <span>Chuyển sang Ghi âm ngoại tuyến (Offline)</span>
+                </button>
 
                 <div class="voice-hint-examples">
                     💡 <b>Ví dụ nói câu tự nhiên</b>: <i>"Ăn sáng phở bò 45k"</i>, <i>"Cà phê sáng 35 ngàn"</i>, <i>"Đổ xăng 80k"</i>, <i>"Lương tháng này 15 triệu"</i>, <i>"Khách trả nợ 2 củ"</i>.
@@ -2370,6 +2913,9 @@
 
     
 
+    <!-- Toast Notification (Fluent / iOS Pill, z-index cao hơn mọi modal) -->
+    <div id="toastPopup" class="fluent-toast-popup" role="status" aria-live="polite"></div>
+
     <!-- ==================== SCRIPTS & SERVICE WORKER ==================== -->
     <!-- Offline Audio Recording Floating Indicator -->
     <div class="offline-recording-pill" id="offlineRecordingPill" style="display: none;">
@@ -2381,12 +2927,12 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.0) -->
-    <script src="js/utils.js?v=1.8.0"></script>
-    <script src="js/data.js?v=1.8.0"></script>
-    <script src="js/supabase-config.js?v=1.8.0"></script>
-    <script src="js/invoice-scanner.js?v=1.8.0"></script>
-    <script src="js/app.js?v=1.8.0"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.2) -->
+    <script src="js/utils.js?v=1.8.1"></script>
+    <script src="js/data.js?v=1.8.1"></script>
+    <script src="js/supabase-config.js?v=1.8.2"></script>
+    <script src="js/invoice-scanner.js?v=1.8.1"></script>
+    <script src="js/app.js?v=1.8.2"></script>
 
     <!-- PWA Offline-First Service Worker Registration & Self-Injection -->
     <script>
@@ -2397,18 +2943,15 @@
             const btn = document.getElementById('btnMenuForceUpdate');
             if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang nâng cấp...</span>';
             
-            if (typeof showToast === 'function') {
-                showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải bản v1.8.0...');
+            if (typeof window.showToast === 'function') {
+                window.showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải bản v1.8.1...');
             }
 
             try {
-                // Xóa toàn bộ Cache Storage của trình duyệt điện thoại
                 if ('caches' in window) {
                     const keys = await caches.keys();
                     await Promise.all(keys.map(k => caches.delete(k)));
                 }
-
-                // Hủy đăng ký Service Worker cũ
                 if ('serviceWorker' in navigator) {
                     const regs = await navigator.serviceWorker.getRegistrations();
                     for (const reg of regs) {
@@ -2419,7 +2962,6 @@
                 console.warn('Lỗi dọn cache:', e);
             }
 
-            // Ép buộc tải lại trang kèm timestamp ngẫu nhiên để nhà mạng / trình duyệt không dùng cache cũ
             setTimeout(() => {
                 const cleanUrl = window.location.origin + window.location.pathname;
                 window.location.href = cleanUrl + '?force_update=' + Date.now();
@@ -2441,7 +2983,7 @@
         }
         setTimeout(checkServerAppVersion, 1200);
 
-        // 3. Tự động ghi ngay mã HTML hiện tại vào Cache Storage mới nhất v1.8.0
+        // 3. Tự động ghi ngay mã HTML hiện tại vào Cache Storage mới nhất v1.8.1
         if ('caches' in window) {
             caches.open('sothuchi-offline-v1.8.1').then(cache => {
                 if (document.documentElement && document.documentElement.outerHTML) {
@@ -2456,10 +2998,9 @@
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js', { scope: '/' })
                 .then(reg => {
-                    console.log('✅ PWA Offline Service Worker v1.8.0 đã kích hoạt:', reg.scope);
+                    console.log('✅ PWA Offline Service Worker v1.8.1 đã kích hoạt:', reg.scope);
                     reg.update().catch(() => {});
                     
-                    // Nếu phát hiện worker mới đang chờ -> Hiện banner cập nhật ngay
                     if (reg.waiting) {
                         const banner = document.getElementById('updateAppBanner');
                         if (banner) banner.style.display = 'flex';
@@ -2482,21 +3023,22 @@
                 });
         }
     </script>
-</body>
-</html>
 
-
-    <!-- Quick Voice Controller Script (Bộ Não Điều Khiển Ghi Âm Tiếng Việt Siêu Tốc) -->
+    <!-- Quick Voice Controller Script (Bộ Não Điều Khiển Ghi Âm Tiếng Việt Siêu Tốc - Chốt isFinal + Đúng Giờ VN + Fallback Offline) -->
     <script>
-        const QuickVoiceController = {
+        window.QuickVoiceController = {
             recognition: null,
             isListening: false,
+            isSupported: false,
             parsedData: null,
+            latestTranscript: '',
+            hasFinalized: false,
             countdownTimer: null,
             remainingSec: 3,
 
             init() {
                 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    this.isSupported = true;
                     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
                     this.recognition = new SpeechRec();
                     this.recognition.continuous = false;
@@ -2505,32 +3047,57 @@
 
                     this.recognition.onstart = () => {
                         this.isListening = true;
+                        this.hasFinalized = false;
+                        this.latestTranscript = '';
                         this.updateUIListening(true);
                     };
 
                     this.recognition.onresult = (e) => {
-                        let text = '';
+                        let finalText = '';
+                        let interimText = '';
                         for (let i = 0; i < e.results.length; i++) {
-                            text += e.results[i][0].transcript;
+                            const chunk = e.results[i][0]?.transcript || '';
+                            if (e.results[i].isFinal) {
+                                finalText += chunk + ' ';
+                            } else {
+                                interimText += chunk + ' ';
+                            }
                         }
-                        this.handleTranscript(text);
+                        const combined = (finalText + interimText).trim();
+                        this.latestTranscript = combined;
+                        const isFinal = finalText.trim().length > 0;
+                        this.handleTranscript(isFinal ? finalText.trim() : combined, isFinal);
                     };
 
                     this.recognition.onerror = (e) => {
                         console.warn('Voice error:', e.error);
-                        if (e.error === 'not-allowed') {
+                        this.isListening = false;
+                        this.updateUIListening(false);
+                        const status = document.getElementById('voiceSheetStatusText');
+                        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
                             document.getElementById('micPermissionModal')?.classList.add('active');
                             this.closeVoiceSheet();
                         } else if (e.error === 'no-speech') {
-                            const status = document.getElementById('voiceSheetStatusText');
-                            if (status) status.textContent = 'Chưa nghe thấy giọng nói. Bạn hãy nói to hơn nhé!';
+                            if (status) status.textContent = 'Chưa nghe thấy giọng nói. Chạm Micro để nói lại nhé!';
+                        } else if (e.error === 'network') {
+                            if (status) status.textContent = '📡 Mất mạng! Chạm nút bên dưới để Ghi âm ngoại tuyến.';
+                        } else if (e.error === 'audio-capture') {
+                            if (status) status.textContent = '⚠️ Không tìm thấy Micro trên thiết bị này.';
+                        } else {
+                            if (status) status.textContent = 'Chưa nhận diện được. Chạm Micro để thử lại!';
                         }
                     };
 
                     this.recognition.onend = () => {
                         this.isListening = false;
                         this.updateUIListening(false);
+                        // Nếu đã có câu nói hợp lệ nhưng trình duyệt dừng trước khi phát cờ isFinal -> chốt phân tích ngay
+                        if (!this.hasFinalized && this.latestTranscript.trim().length > 0) {
+                            this.handleTranscript(this.latestTranscript.trim(), true);
+                        }
                     };
+                } else {
+                    this.isSupported = false;
                 }
             },
 
@@ -2539,12 +3106,41 @@
                 if (!sheet) return;
                 sheet.classList.add('active');
 
-                // Reset trạng thái
+                this.resetStateUI();
+
+                // Nếu mất mạng hoặc trình duyệt không hỗ trợ Web Speech API -> gợi ý chuyển ngay sang Ghi âm ngoại tuyến
+                if (!navigator.onLine) {
+                    const status = document.getElementById('voiceSheetStatusText');
+                    const transcriptEl = document.getElementById('voiceSheetTranscript');
+                    if (status) status.textContent = '📡 Đang ngoại tuyến (Không có Internet)';
+                    if (transcriptEl) transcriptEl.innerHTML = '<span style="color: #7c3aed; font-weight: 600;">Nhấn nút tím bên dưới để Ghi Âm Ngoại Tuyến — tự lưu vào máy & xử lý khi có mạng!</span>';
+                    this.updateUIListening(false);
+                    return;
+                }
+
+                if (!this.recognition) this.init();
+                if (!this.isSupported) {
+                    const status = document.getElementById('voiceSheetStatusText');
+                    const transcriptEl = document.getElementById('voiceSheetTranscript');
+                    if (status) status.textContent = '⚠️ Trình duyệt chưa hỗ trợ nhận diện trực tiếp';
+                    if (transcriptEl) transcriptEl.innerHTML = '<span style="color: #64748b; font-weight: 600;">Bạn có thể bấm Ghi âm ngoại tuyến bên dưới hoặc mở Form để nhập nhanh!</span>';
+                    this.updateUIListening(false);
+                    return;
+                }
+
+                this.startListening();
+            },
+
+            resetStateUI() {
                 this.stopCountdown();
                 this.parsedData = null;
+                this.latestTranscript = '';
+                this.hasFinalized = false;
+
                 const transcriptEl = document.getElementById('voiceSheetTranscript');
-                if (transcriptEl) transcriptEl.innerHTML = '<span style="color: #94a3b8; font-weight: 500;">(Đang lắng nghe... Hãy nói chi tiêu của bạn)</span>';
-                
+                if (transcriptEl) {
+                    transcriptEl.innerHTML = '<span style="color: #94a3b8; font-weight: 500;">(Đang lắng nghe... Hãy nói chi tiêu của bạn)</span>';
+                }
                 const card = document.getElementById('voiceParsedResultCard');
                 if (card) card.style.display = 'none';
 
@@ -2553,9 +3149,6 @@
 
                 const status = document.getElementById('voiceSheetStatusText');
                 if (status) status.textContent = 'Đang nghe tiếng Việt... Hãy nói ngay!';
-
-                // Bắt đầu lắng nghe ngay lập tức
-                this.startListening();
             },
 
             closeVoiceSheet() {
@@ -2571,8 +3164,10 @@
             },
 
             startListening() {
-                if (!this.recognition) {
-                    this.init();
+                if (!this.recognition) this.init();
+                if (!this.isSupported) {
+                    this.switchToOfflineRecording();
+                    return;
                 }
                 if (this.recognition && !this.isListening) {
                     try {
@@ -2597,8 +3192,34 @@
                 if (this.isListening) {
                     this.stopListening();
                 } else {
-                    this.stopCountdown();
+                    this.resetStateUI();
                     this.startListening();
+                }
+            },
+
+            cancelAndRetry() {
+                this.stopCountdown();
+                this.stopListening();
+                this.resetStateUI();
+                const status = document.getElementById('voiceSheetStatusText');
+                if (status) status.textContent = 'Đã hủy tự động lưu — Chạm Micro để nói lại!';
+                const transcriptEl = document.getElementById('voiceSheetTranscript');
+                if (transcriptEl) {
+                    transcriptEl.innerHTML = '<span style="color: #64748b; font-weight: 500;">Sẵn sàng nghe câu mới... Chạm vào biểu tượng Micro ở trên.</span>';
+                }
+                if (typeof window.showToast === 'function') {
+                    window.showToast('🔄 Đã hủy tự động lưu. Bạn có thể nói lại câu mới!');
+                }
+            },
+
+            switchToOfflineRecording() {
+                this.closeVoiceSheet();
+                if (typeof window.startOfflineAudioRecording === 'function') {
+                    window.startOfflineAudioRecording();
+                } else if (typeof window.openOfflineVoiceModal === 'function') {
+                    window.openOfflineVoiceModal();
+                } else if (typeof window.showToast === 'function') {
+                    window.showToast('⚠️ Chức năng ghi âm ngoại tuyến chưa sẵn sàng.');
                 }
             },
 
@@ -2606,39 +3227,52 @@
                 const micBtn = document.getElementById('btnVoiceSheetMicToggle');
                 const waveBars = document.getElementById('voiceSheetWaveBars');
                 const status = document.getElementById('voiceSheetStatusText');
+                const ripples = document.querySelectorAll('#quickVoiceModal .voice-ripple-ring');
 
-                if (micBtn) {
-                    micBtn.classList.toggle('recording', listening);
-                }
-                if (waveBars) {
-                    waveBars.style.visibility = listening ? 'visible' : 'hidden';
-                }
+                if (micBtn) micBtn.classList.toggle('recording', listening);
+                if (waveBars) waveBars.style.visibility = listening ? 'visible' : 'hidden';
+                ripples.forEach(r => { r.style.animationPlayState = listening ? 'running' : 'paused'; r.style.opacity = listening ? '' : '0'; });
                 if (status && listening) {
-                    status.textContent = '🔴 Đang nghe tiếng Việt...';
+                    status.textContent = '🔴 Đang nghe tiếng Việt... Nói xong hệ thống sẽ tự chốt';
                 }
             },
 
-            handleTranscript(text) {
+            handleTranscript(text, isFinal = false) {
                 const transcriptEl = document.getElementById('voiceSheetTranscript');
                 if (transcriptEl) transcriptEl.textContent = text;
 
-                // Bóc tách NLP qua Utils
-                if (typeof Utils !== 'undefined' && Utils.parseNaturalSentence) {
-                    const res = Utils.parseNaturalSentence(text);
+                if (typeof Utils === 'undefined' || !Utils.parseNaturalSentence) return;
+                const res = Utils.parseNaturalSentence(text);
+
+                // Trong lúc đang nói dở (interim): CHỈ hiển thị xem trước, TUYỆT ĐỐI KHÔNG chạy đếm ngược tự động lưu!
+                if (!isFinal) {
                     if (res && res.amount > 0) {
                         this.parsedData = res;
-                        this.showParsedResult(res);
+                        this.showParsedResult(res, false);
                     }
+                    return;
+                }
+
+                // Khi đã nói dứt câu (isFinal)
+                this.hasFinalized = true;
+                if (res && res.amount > 0) {
+                    this.parsedData = res;
+                    this.showParsedResult(res, true);
+                } else {
+                    const status = document.getElementById('voiceSheetStatusText');
+                    if (status) status.textContent = 'Chưa nhận diện được số tiền. Hãy nói kèm số tiền (vd: 45k, 2 triệu)!';
                 }
             },
 
-            showParsedResult(res) {
+            showParsedResult(res, startAutoSave = false) {
                 const card = document.getElementById('voiceParsedResultCard');
                 const actions = document.getElementById('voiceActionsGroup');
                 const typeBadge = document.getElementById('voiceParsedTypeBadge');
                 const catTag = document.getElementById('voiceParsedCategoryTag');
                 const amountEl = document.getElementById('voiceParsedAmount');
                 const noteEl = document.getElementById('voiceParsedNote');
+                const countWrap = document.getElementById('voiceAutoSaveCountText');
+                const status = document.getElementById('voiceSheetStatusText');
 
                 if (!card) return;
                 card.style.display = 'flex';
@@ -2660,8 +3294,13 @@
                     noteEl.textContent = res.note || 'Chi tiêu';
                 }
 
-                // Khởi động đếm ngược tự động lưu sau 3 giây
-                this.startCountdown();
+                if (startAutoSave) {
+                    if (status) status.textContent = '✅ Đã nhận diện xong! Chuẩn bị lưu vào Sổ...';
+                    if (countWrap) countWrap.style.display = 'flex';
+                    this.startCountdown();
+                } else {
+                    if (countWrap) countWrap.style.display = 'none';
+                }
             },
 
             startCountdown() {
@@ -2685,12 +3324,11 @@
                     clearInterval(this.countdownTimer);
                     this.countdownTimer = null;
                 }
-                const countWrap = document.getElementById('voiceAutoSaveCountText');
-                if (countWrap) countWrap.style.display = 'flex';
             },
 
             saveNow() {
                 this.stopCountdown();
+                this.stopListening();
                 if (!this.parsedData) return;
 
                 const res = this.parsedData;
@@ -2701,52 +3339,71 @@
                 const txCategory = document.getElementById('txCategory');
                 const txNote = document.getElementById('txNote');
                 const txDate = document.getElementById('txDate');
+                const aiSentenceInput = document.getElementById('aiSentenceInput');
 
                 if (txId) txId.value = '';
-                if (typeof setModalType === 'function') {
-                    setModalType(res.type, res.categoryId);
+                if (aiSentenceInput) aiSentenceInput.value = '';
+
+                // Reset hoặc nạp đúng danh sách món con để tránh dính rác từ lần mở form trước
+                if (Array.isArray(res.sub_items) && res.sub_items.length > 0 && typeof window.applySubItemsToModal === 'function') {
+                    window.applySubItemsToModal(res.sub_items);
+                } else if (typeof window.resetModalSubItems === 'function') {
+                    window.resetModalSubItems();
+                }
+
+                // Nạp đúng Loại & Danh mục trước khi gán giá trị
+                if (typeof window.setModalType === 'function') {
+                    window.setModalType(res.type, res.categoryId);
                 } else if (txType) {
                     txType.value = res.type;
                 }
                 if (txAmount) txAmount.value = Number(res.amount).toLocaleString('vi-VN');
                 if (txCategory && res.categoryId) txCategory.value = res.categoryId;
                 if (txNote) txNote.value = res.note || '';
-                if (txDate && typeof Utils !== 'undefined') {
-                    txDate.value = Utils.formatDateTimeInput ? Utils.formatDateTimeInput(new Date()) : new Date().toISOString().slice(0, 16);
+
+                // QUAN TRỌNG: Dùng Utils.getCurrentDateTimeLocal() chuẩn giờ Việt Nam (KHÔNG lệch 7 tiếng UTC!)
+                if (txDate) {
+                    if (typeof Utils !== 'undefined' && typeof Utils.getCurrentDateTimeLocal === 'function') {
+                        txDate.value = Utils.getCurrentDateTimeLocal();
+                    } else if (typeof Utils !== 'undefined' && typeof Utils.formatDateTimeForInput === 'function') {
+                        txDate.value = Utils.formatDateTimeForInput(new Date());
+                    }
                 }
 
-                // Đóng sheet voice
                 this.closeVoiceSheet();
 
-                // Gửi submit form để nạp vào hệ thống
                 if (txForm) {
-                    txForm.dispatchEvent(new Event('submit'));
+                    txForm.dispatchEvent(new Event('submit', { cancelable: true }));
                 }
             },
 
             openInDetailedForm() {
                 this.stopCountdown();
-                this.closeVoiceSheet();
-
-                if (!this.parsedData) return;
+                this.stopListening();
                 const res = this.parsedData;
+                this.closeVoiceSheet();
+                if (!res) return;
 
-                if (typeof openModalForNew === 'function') {
-                    openModalForNew(res.type);
+                if (typeof window.openModalForNew === 'function') {
+                    window.openModalForNew(res.type);
                 }
-                if (typeof setModalType === 'function') {
-                    setModalType(res.type, res.categoryId);
+                if (typeof window.setModalType === 'function') {
+                    window.setModalType(res.type, res.categoryId);
                 }
                 const txAmount = document.getElementById('txAmount');
                 const txNote = document.getElementById('txNote');
+                const aiSentenceInput = document.getElementById('aiSentenceInput');
+                if (aiSentenceInput) aiSentenceInput.value = res.note || '';
                 if (txAmount) txAmount.value = Number(res.amount).toLocaleString('vi-VN');
                 if (txNote) txNote.value = res.note || '';
+                if (Array.isArray(res.sub_items) && res.sub_items.length > 0 && typeof window.applySubItemsToModal === 'function') {
+                    window.applySubItemsToModal(res.sub_items);
+                }
             }
         };
 
-        // Khởi tạo Quick Voice khi tải trang xong
         window.addEventListener('DOMContentLoaded', () => {
-            QuickVoiceController.init();
+            window.QuickVoiceController.init();
         });
     </script>
 </body>

@@ -812,11 +812,11 @@ const SupabaseService = {
             : new Date().toISOString();
 
         const subItemsList = Array.isArray(tx.sub_items) ? tx.sub_items : (Array.isArray(tx.subItems) ? tx.subItems : []);
-        const localTimestamp = Date.now();
+        const localTimestamp = tx.local_timestamp || Date.now();
 
-        // Đóng dấu mốc thời gian và cờ offline theo chỉ đạo của Sếp
+        // Tái sử dụng ID / local_timestamp nếu đã được tạo từ saveTransactionUniversal (tránh sinh 2 bản ghi tx_offline_)
         const localTx = {
-            id: tx.id && !tx.id.startsWith('tx_offline_') ? tx.id : ('tx_offline_' + localTimestamp + '_' + Math.random().toString(36).substr(2, 5)),
+            id: tx.id || ('tx_offline_' + localTimestamp + '_' + Math.random().toString(36).substr(2, 5)),
             workspace_id: wsId,
             created_by: this.currentUser ? this.currentUser.id : null,
             type: tx.type,
@@ -834,7 +834,7 @@ const SupabaseService = {
         // 1. Lưu ngay vào Cache cục bộ để giao diện cập nhật tức thì (0ms)
         try {
             let cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
-            const existingIdx = cached.findIndex(t => t.id === localTx.id);
+            const existingIdx = cached.findIndex(t => t.id === localTx.id || (localTx.local_timestamp && t.local_timestamp === localTx.local_timestamp));
             if (existingIdx >= 0) cached[existingIdx] = localTx;
             else cached.unshift(localTx);
             localStorage.setItem(cacheKey, JSON.stringify(cached));
@@ -858,7 +858,7 @@ const SupabaseService = {
                     .select()
                     .single();
 
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000));
+                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
                 const { data, error } = await Promise.race([insertPromise, timeoutPromise]);
 
                 if (!error && data) {
@@ -870,10 +870,22 @@ const SupabaseService = {
                         sync_status: 'synced',
                         _isOffline: false
                     };
-                    // Cập nhật lại ID từ Supabase vào cache
+                    // Cập nhật lại ID từ Supabase vào cache và loại bỏ mọi bản ghi tx_offline_ trùng
                     try {
                         let cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
-                        cached = cached.map(t => (t.id === localTx.id || t.local_timestamp === localTimestamp) ? syncedTx : t);
+                        let replaced = false;
+                        cached = cached.reduce((acc, t) => {
+                            if (t.id === localTx.id || t.id === data.id || t.local_timestamp === localTimestamp) {
+                                if (!replaced) {
+                                    acc.push(syncedTx);
+                                    replaced = true;
+                                }
+                            } else {
+                                acc.push(t);
+                            }
+                            return acc;
+                        }, []);
+                        if (!replaced) cached.unshift(syncedTx);
                         localStorage.setItem(cacheKey, JSON.stringify(cached));
                         localStorage.setItem('sothuchi_last_sync_ts_' + wsId, String(Date.now()));
                     } catch (e) {}

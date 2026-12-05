@@ -58,12 +58,34 @@ const InvoiceScanner = {
         });
     },
 
+    // Đọc Gemini API Key thống nhất giữa app.js và invoice-scanner.js
+    getGeminiApiKey() {
+        return (localStorage.getItem('sothuchi_gemini_api_key') || localStorage.getItem('smartfinance_gemini_api_key') || '').trim();
+    },
+
+    // Helper thoát HTML an toàn
+    safeEscapeHtml(str) {
+        if (typeof Utils !== 'undefined' && typeof Utils.escapeHtml === 'function') {
+            return Utils.escapeHtml(str);
+        }
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
     // Mở Modal Quét Hóa Đơn
     openModal() {
         const modal = document.getElementById('invoiceScanModal');
         if (!modal) return;
         modal.classList.add('active');
         document.body.classList.add('modal-open');
+
+        // Đồng bộ trạng thái active trên Bottom Nav
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
+        document.getElementById('btnNavInvoiceScan')?.classList.add('active');
 
         // Nếu chưa có file nào, hiển thị vùng drop zone
         if (!this.currentData) {
@@ -77,6 +99,10 @@ const InvoiceScanner = {
         if (!modal) return;
         modal.classList.remove('active');
         document.body.classList.remove('modal-open');
+
+        // Trả active tab về Trang chủ
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
+        document.getElementById('btnNavHome')?.classList.add('active');
     },
 
     showEmptyDropZone() {
@@ -155,10 +181,10 @@ const InvoiceScanner = {
         } catch (err) {
             this.hideLoading();
             this.showEmptyDropZone();
-            if (typeof showToast === 'function') {
-                showToast(`❌ Lỗi quét hóa đơn: ${err.message}`, 4000);
+            if (typeof window.showToast === 'function') {
+                window.showToast(`❌ Lỗi quét hóa đơn: ${err.message}`, 4500);
             } else {
-                alert(`Lỗi quét hóa đơn: ${err.message}`);
+                console.error('Lỗi quét hóa đơn:', err.message);
             }
         }
     },
@@ -168,14 +194,13 @@ const InvoiceScanner = {
         this.showLoading('Đang phân tích hình ảnh & đối soát số học VND...');
 
         // 1. Thử gửi lên Python Backend trước
-        let serverAvailable = false;
         try {
             const formData = new FormData();
             formData.append('file', file, filename);
             formData.append('rotation', rotation.toString());
 
             // Đính kèm API key người dùng nếu đã cấu hình trong trình duyệt
-            const savedKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+            const savedKey = this.getGeminiApiKey();
             if (savedKey) {
                 formData.append('api_key', savedKey);
             }
@@ -188,7 +213,6 @@ const InvoiceScanner = {
             if (response.ok) {
                 const resData = await response.json();
                 if (resData.success && resData.data) {
-                    serverAvailable = true;
                     this.onScanSuccess(resData.data, file);
                     return;
                 } else {
@@ -207,7 +231,7 @@ const InvoiceScanner = {
 
     // Fallback bóc tách trực tiếp trên trình duyệt qua Google Gemini API
     async fallbackClientSideScan(file, filename, rotation = 0) {
-        const apiKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+        const apiKey = this.getGeminiApiKey();
         if (!apiKey) {
             throw new Error('Chưa cấu hình Google Gemini API Key! Vui lòng vào Cài Đặt -> Cấu hình Gemini AI để nhập khóa API miễn phí.');
         }
@@ -332,26 +356,26 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
         }
     },
 
-    // Phân loại danh mục tự động trên Client
+    // Phân loại danh mục tự động trên Client (khớp 100% ID của AppData)
     detectCategory(sellerName, items = []) {
         const fullStr = (sellerName + ' ' + (items.map(i => i.item_name || i.name).join(' '))).toLowerCase();
 
         if (fullStr.includes('xăng') || fullStr.includes('petrolimex') || fullStr.includes('pvoil') || fullStr.includes('vé xe') || fullStr.includes('grab') || fullStr.includes('taxi')) {
-            return { id: 'cat_fuel', name: 'Đi lại & Xăng xe' };
+            return { id: 'cat_transport', name: 'Đi lại & Xăng xe' };
         }
         if (fullStr.includes('thuốc') || fullStr.includes('long châu') || fullStr.includes('pharmacity') || fullStr.includes('bệnh viện') || fullStr.includes('khám')) {
-            return { id: 'cat_health', name: 'Y tế & Sức khỏe' };
+            return { id: 'cat_health', name: 'Sức khỏe & Y tế' };
         }
         if (fullStr.includes('điện') || fullStr.includes('nước') || fullStr.includes('internet') || fullStr.includes('viettel') || fullStr.includes('vnpt')) {
-            return { id: 'cat_utilities', name: 'Hóa đơn & Dịch vụ' };
+            return { id: 'cat_bills', name: 'Hóa đơn & Nhà cửa' };
         }
         if (fullStr.includes('cơm') || fullStr.includes('bún') || fullStr.includes('phở') || fullStr.includes('cà phê') || fullStr.includes('cafe') || fullStr.includes('trà sữa') || fullStr.includes('nhà hàng') || fullStr.includes('ăn')) {
-            return { id: 'cat_food', name: 'Ăn uống' };
+            return { id: 'cat_food', name: 'Ăn uống & Đi chợ' };
         }
         if (fullStr.includes('siêu thị') || fullStr.includes('winmart') || fullStr.includes('co.opmart') || fullStr.includes('bách hóa xanh') || fullStr.includes('mua sắm') || fullStr.includes('shopee')) {
-            return { id: 'cat_shopping', name: 'Mua sắm' };
+            return { id: 'cat_shopping', name: 'Mua sắm & Đồ dùng' };
         }
-        return { id: 'cat_other', name: 'Chi tiêu khác' };
+        return { id: 'cat_unclassified_expense', name: 'Chưa phân loại' };
     },
 
     // =========================================================================
@@ -479,10 +503,12 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
 
         // Nạp danh sách danh mục chi tiêu vào dropdown
         if (selCategory) {
-            const categories = AppData.getCategories('expense');
+            const categories = (typeof AppData !== 'undefined' && typeof AppData.getCategoriesByType === 'function')
+                ? AppData.getCategoriesByType('expense')
+                : [];
             selCategory.innerHTML = categories.map(c => `
                 <option value="${c.id}" ${c.id === this.currentData.suggested_category_id ? 'selected' : ''}>
-                    ${c.name}
+                    ${c.emoji ? c.emoji + ' ' : ''}${this.safeEscapeHtml(c.name)}
                 </option>
             `).join('');
         }
@@ -493,7 +519,7 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
     },
 
     formatDateForInput(dateStr) {
-        if (!dateStr) return new Date().toISOString().split('T')[0];
+        if (!dateStr) return (typeof Utils !== 'undefined' && Utils.getLocalDateString) ? Utils.getLocalDateString(new Date()) : new Date().toISOString().split('T')[0];
         // Nếu là DD/MM/YYYY
         const parts = dateStr.split('/');
         if (parts.length === 3) {
@@ -516,10 +542,10 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
             <tr data-index="${idx}">
                 <td style="text-align: center; width: 36px; color: #64748b; font-weight: 600;">${idx + 1}</td>
                 <td>
-                    <input type="text" class="inv-table-input item-name-field" value="${Utils.escapeHtml(it.item_name || it.name || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'item_name', this.value)">
+                    <input type="text" class="inv-table-input item-name-field" value="${this.safeEscapeHtml(it.item_name || it.name || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'item_name', this.value)">
                 </td>
                 <td style="width: 60px;">
-                    <input type="text" class="inv-table-input text-center" value="${Utils.escapeHtml(it.unit || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'unit', this.value)">
+                    <input type="text" class="inv-table-input text-center" value="${this.safeEscapeHtml(it.unit || '')}" onchange="InvoiceScanner.updateItemField(${idx}, 'unit', this.value)">
                 </td>
                 <td style="width: 55px;">
                     <input type="number" step="any" class="inv-table-input text-right" value="${it.quantity || 1}" onchange="InvoiceScanner.updateItemField(${idx}, 'quantity', this.value)">
@@ -633,16 +659,15 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
 
         const totalPayment = Number(this.currentData.total_payment) || 0;
         if (totalPayment <= 0) {
-            alert('⚠️ Tổng tiền thanh toán phải lớn hơn 0!');
+            if (typeof window.showToast === 'function') window.showToast('⚠️ Tổng tiền thanh toán phải lớn hơn 0!');
             return;
         }
 
         // Chuyển ngày sang ISO string
         let txDate = new Date().toISOString();
         if (invDateInput) {
-            const d = new Date(invDateInput);
+            const d = new Date(invDateInput + 'T12:00:00');
             if (!isNaN(d.getTime())) {
-                d.setHours(12, 0, 0, 0);
                 txDate = d.toISOString();
             }
         }
@@ -677,20 +702,21 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
         if (btnSave) btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
 
         try {
-            if (typeof saveTransactionUniversal === 'function') {
-                await saveTransactionUniversal(newTx);
+            if (typeof window.saveTransactionUniversal === 'function') {
+                await window.saveTransactionUniversal(newTx);
             } else {
                 AppData.addTransaction(newTx);
-                if (typeof render === 'function') render();
+                if (typeof window.refreshAppView === 'function') await window.refreshAppView();
+                else if (typeof window.renderAppUI === 'function') window.renderAppUI();
             }
 
-            if (typeof showToast === 'function') {
-                showToast(`🎉 Đã lưu hóa đơn vào Sổ: -${Utils.formatCurrency(totalPayment)} (${sub_items.length} món)`, 3500);
+            if (typeof window.showToast === 'function') {
+                window.showToast(`🎉 Đã lưu hóa đơn vào Sổ: -${Utils.formatCurrency(totalPayment)} (${sub_items.length} món)`, 3500);
             }
 
             this.closeModal();
         } catch (err) {
-            alert(`Lỗi khi lưu giao dịch: ${err.message}`);
+            if (typeof window.showToast === 'function') window.showToast(`❌ Lỗi khi lưu giao dịch: ${err.message}`, 4500);
         } finally {
             if (btnSave) btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu Vào Sổ Thu Chi';
         }
@@ -699,13 +725,22 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
     // Tùy chọn: Tách từng mặt hàng thành các giao dịch riêng biệt
     async saveAsSeparateTransactions() {
         if (!this.currentData || !this.currentData.items || this.currentData.items.length === 0) {
-            alert('Không có mặt hàng nào để tách!');
+            if (typeof window.showToast === 'function') window.showToast('⚠️ Không có mặt hàng nào để tách!');
             return;
         }
 
         const count = this.currentData.items.length;
-        if (!confirm(`Bạn có chắc muốn tách ${count} món hàng này thành ${count} khoản chi riêng biệt không?`)) {
-            return;
+        if (typeof window.showCustomConfirm === 'function') {
+            const res = await window.showCustomConfirm({
+                title: 'Tách Thành Nhiều Khoản Chi?',
+                message: `Bạn có chắc muốn tách ${count} món hàng này thành ${count} khoản chi riêng biệt trong Sổ không?`,
+                okText: 'Tách Ngay',
+                okColor: '#2563eb',
+                icon: 'fa-solid fa-arrows-split-up-and-left',
+                iconBg: '#eff6ff',
+                iconColor: '#2563eb'
+            });
+            if (!res || !res.confirmed) return;
         }
 
         const seller = (document.getElementById('invSellerName')?.value || this.currentData.seller_name || '').trim();
@@ -714,9 +749,8 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
 
         let txDate = new Date().toISOString();
         if (invDateInput) {
-            const d = new Date(invDateInput);
+            const d = new Date(invDateInput + 'T12:00:00');
             if (!isNaN(d.getTime())) {
-                d.setHours(12, 0, 0, 0);
                 txDate = d.toISOString();
             }
         }
@@ -731,14 +765,21 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
         })).filter(t => t.amount > 0);
 
         try {
-            AppData.addBatchTransactions(batchList);
-            if (typeof render === 'function') render();
-            if (typeof showToast === 'function') {
-                showToast(`✅ Đã tách thành ${batchList.length} khoản chi riêng biệt!`);
+            if (typeof window.saveTransactionUniversal === 'function') {
+                for (const itemTx of batchList) {
+                    await window.saveTransactionUniversal({ ...itemTx, category_id: itemTx.categoryId });
+                }
+            } else {
+                AppData.addBatchTransactions(batchList);
+                if (typeof window.refreshAppView === 'function') await window.refreshAppView();
+                else if (typeof window.renderAppUI === 'function') window.renderAppUI();
+            }
+            if (typeof window.showToast === 'function') {
+                window.showToast(`✅ Đã tách thành ${batchList.length} khoản chi riêng biệt!`);
             }
             this.closeModal();
         } catch (err) {
-            alert(`Lỗi khi lưu: ${err.message}`);
+            if (typeof window.showToast === 'function') window.showToast(`❌ Lỗi khi lưu: ${err.message}`, 4500);
         }
     },
 
@@ -824,7 +865,7 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
             try {
                 const formData = new FormData();
                 formData.append('file', file);
-                const savedKey = localStorage.getItem('smartfinance_gemini_api_key') || '';
+                const savedKey = this.getGeminiApiKey();
                 if (savedKey) formData.append('api_key', savedKey);
 
                 let scanResult = null;
@@ -848,7 +889,8 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
                 const txType = document.getElementById('txType');
 
                 if (txType) txType.value = 'expense';
-                if (typeof handleSelectModalType === 'function') handleSelectModalType('expense');
+                if (typeof window.setModalType === 'function') window.setModalType('expense', scanResult.suggested_category_id || null);
+                else if (typeof window.handleSelectModalType === 'function') window.handleSelectModalType('expense');
 
                 if (txAmount && scanResult.total_payment) {
                     txAmount.value = Number(scanResult.total_payment).toLocaleString('vi-VN');
@@ -863,30 +905,25 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
                     txCategory.value = scanResult.suggested_category_id;
                 }
 
-                // Nạp vào món con sub_items của txModal
+                // Nạp vào món con sub_items của txModal qua helper expose từ app.js
                 if (scanResult.items && scanResult.items.length > 0) {
                     const convertedSub = scanResult.items.map(it => ({
                         name: it.item_name || 'Món',
                         amount: Number(it.total_line_amount || it.amount) || 0,
                         categoryId: it.category_id || scanResult.suggested_category_id || 'cat_food'
                     }));
-
-                    if (typeof currentModalSubItems !== 'undefined') {
-                        currentModalSubItems = convertedSub;
-                    }
-                    if (typeof renderSubItemsInModal === 'function') {
-                        renderSubItemsInModal();
-                    }
-                    if (typeof toggleSubItemsSection === 'function') {
-                        toggleSubItemsSection(true);
+                    if (typeof window.applySubItemsToModal === 'function') {
+                        window.applySubItemsToModal(convertedSub);
                     }
                 }
 
-                if (typeof showToast === 'function') {
-                    showToast(`✨ Đã nạp thông tin bill: ${scanResult.items?.length || 0} món vào giao dịch!`);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(`✨ Đã nạp thông tin bill: ${scanResult.items?.length || 0} món vào giao dịch!`);
                 }
             } catch (err) {
-                alert(`Không thể quét nhanh: ${err.message}. Đang mở khung quét chi tiết...`);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(`⚠️ Quét nhanh chưa khả dụng (${err.message}). Đang mở khung quét chi tiết...`, 4000);
+                }
                 this.openModal();
                 this.processBlobFile(file, file.name);
             }

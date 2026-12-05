@@ -2768,7 +2768,7 @@ button, input, select {
         display: none !important;
     }
 
-    .header-period-wrap {
+    .app-header-exact .header-period-wrap {
         grid-column: 2 / 3 !important;
         grid-row: 1 / 2 !important;
         min-width: 0 !important;
@@ -2777,7 +2777,102 @@ button, input, select {
         position: relative !important;
     }
 
-    .custom-date-inputs {
+    .app-header-exact .period-pill-select {
+        padding: 4px 6px !important;
+        font-size: 11px !important;
+        gap: 3px !important;
+        width: 100% !important;
+        justify-content: center !important;
+        height: 30px !important;
+        box-sizing: border-box !important;
+    }
+
+    .app-header-exact .period-select-field {
+        font-size: 11px !important;
+    }
+
+    .app-header-exact #btnHeaderOfflineRecord {
+        display: none !important;
+    }
+
+    .app-header-exact #btnOpenBatchNotes {
+        grid-column: 3 / 4 !important;
+        grid-row: 1 / 2 !important;
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+        flex-shrink: 0 !important;
+        display: inline-flex !important;
+    }
+
+    .app-header-exact #btnOpenDebtsModal {
+        grid-column: 4 / 5 !important;
+        grid-row: 1 / 2 !important;
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+        flex-shrink: 0 !important;
+        display: inline-flex !important;
+    }
+
+    .app-header-exact #btnOpenReports {
+        grid-column: 5 / 6 !important;
+        grid-row: 1 / 2 !important;
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .app-header-exact #btnExportCsv {
+        grid-column: 6 / 7 !important;
+        grid-row: 1 / 2 !important;
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .app-header-exact .notification-bell-wrap {
+        grid-column: 7 / 8 !important;
+        grid-row: 1 / 2 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .app-header-exact .btn-tool-notif {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+    }
+
+    .app-header-exact .user-profile-pill-wrap {
+        grid-column: 8 / 9 !important;
+        grid-row: 1 / 2 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .app-header-exact .btn-user-profile-toggle {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 11.5px !important;
+    }
+
+    .app-header-exact .user-pill-icon {
+        width: 100% !important;
+        height: 100% !important;
+        font-size: 11.5px !important;
+    }
+
+    /* Row 2 elements: Sổ Thu Chi dài ra vừa khít 100% toàn màn hình (chỉ áp dụng cho header cũ giaodien1) */
+    .app-header-exact .header-workspace-select-wrap {
+        grid-column: 1 / 9 !important;
+        grid-row: 2 / 3 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .app-header-exact .custom-date-inputs {
         position: absolute !important;
         top: calc(100% + 6px) !important;
         left: 0 !important;
@@ -2788,101 +2883,6 @@ button, input, select {
         border-radius: 10px !important;
         padding: 6px 10px !important;
         white-space: nowrap !important;
-    }
-
-    .period-pill-select {
-        padding: 4px 6px !important;
-        font-size: 11px !important;
-        gap: 3px !important;
-        width: 100% !important;
-        justify-content: center !important;
-        height: 30px !important;
-        box-sizing: border-box !important;
-    }
-
-    .period-select-field {
-        font-size: 11px !important;
-    }
-
-    #btnHeaderOfflineRecord {
-        display: none !important;
-    }
-
-    #btnOpenBatchNotes {
-        grid-column: 3 / 4 !important;
-        grid-row: 1 / 2 !important;
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-        flex-shrink: 0 !important;
-        display: inline-flex !important;
-    }
-
-    #btnOpenDebtsModal {
-        grid-column: 4 / 5 !important;
-        grid-row: 1 / 2 !important;
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-        flex-shrink: 0 !important;
-        display: inline-flex !important;
-    }
-
-    #btnOpenReports {
-        grid-column: 5 / 6 !important;
-        grid-row: 1 / 2 !important;
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-        flex-shrink: 0 !important;
-    }
-
-    #btnExportCsv {
-        grid-column: 6 / 7 !important;
-        grid-row: 1 / 2 !important;
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-        flex-shrink: 0 !important;
-    }
-
-    .notification-bell-wrap {
-        grid-column: 7 / 8 !important;
-        grid-row: 1 / 2 !important;
-        flex-shrink: 0 !important;
-    }
-
-    .btn-tool-notif {
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-    }
-
-    .user-profile-pill-wrap {
-        grid-column: 8 / 9 !important;
-        grid-row: 1 / 2 !important;
-        flex-shrink: 0 !important;
-    }
-
-    .btn-user-profile-toggle {
-        width: 30px !important;
-        height: 30px !important;
-        font-size: 11.5px !important;
-    }
-
-    .user-pill-icon {
-        width: 100% !important;
-        height: 100% !important;
-        font-size: 11.5px !important;
-    }
-
-    /* Row 2 elements: Sổ Thu Chi dài ra vừa khít 100% toàn màn hình */
-    .header-workspace-select-wrap {
-        grid-column: 1 / 9 !important;
-        grid-row: 2 / 3 !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        margin: 0 !important;
     }
 
     .ws-pill-dropdown-wrap {

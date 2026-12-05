@@ -1,9 +1,10 @@
 {
-  "version": "1.8.1",
-  "build": 181,
+  "version": "1.8.2",
+  "build": 182,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-11-24T00:55:00+07:00",
+  "updatedAt": "2026-12-05T13:31:00+07:00",
   "features": [
+    "Sửa triệt để lỗi double nội dung khi nhập thủ công trên điện thoại (khóa double-submit form & dedup tx_offline_ cache)",
     "Nâng cấp toàn diện Giao Diện Chuẩn Apple iOS Mobile: Header 52px 1 hàng phẳng, Balance Card, Quick Action Bar 5 nút và Bottom Tabbar",
     "TINH TÚY GHI ÂM TIẾNG VIỆT 1-CHẠM: Nút Micro Hero mở Quick Voice Sheet, Visualizer sóng âm nhấp nháy, tự động bóc tách NLP Thu/Chi, Số tiền, Danh mục và tự động lưu 3s",
     "Bảo lưu giao diện cũ an toàn tuyệt đối tại giaodien1.html",

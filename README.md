@@ -128,3 +128,34 @@ Mỗi khi Agent hoàn thành sửa code hoặc nâng cấp tính năng, **BẮT 
 ## 🛡️ BẢN QUYỀN & BẢO MẬT
 * Hệ thống được phát triển độc quyền dưới sự chỉ đạo trực tiếp của **SẾP**.
 * Vận hành và bảo trì 24/7 bởi **Sora Master**.
+
+---
+
+<!-- HUB_DOC_META_START -->
+## 📌 Phiên Bản & Workflow Code
+
+- **Phiên bản (Version):** `v1.8.1` *(Nguồn: `version.json`)*
+- **Nhóm / Danh mục:** `PERSONAL` · `Tài chính`
+- **Hình thức chạy:** `BAT` · Port `5188`
+- **Git:** Nhánh `main` (`c39a477`)
+- **Công nghệ phát hiện từ mã nguồn:** `Python`, `Windows Batch`
+- **Đồng bộ tài liệu:** 11:26:18 5/12/2026
+
+### 🔀 Workflow Vận Hành Code
+
+```mermaid
+flowchart LR
+    START["Khoi chay: Chay_App.bat / server.py / index.html"]
+    CORE["Xu ly chinh: backend/ excel_generator.py, ocr_engine.p…"]
+    START --> CORE
+    OUT["Dich vu Port :5188"]
+    CORE --> OUT
+```
+
+### 🧩 Điểm Chèn Code & Cấu Trúc Chính
+
+| Vai trò | File / Thư mục thật | Vị trí mở rộng |
+| :--- | :--- | :--- |
+| Điểm khởi chạy | `Chay_App.bat`, `server.py`, `index.html` | Khởi tạo app, parse cấu hình & mở luồng chính |
+| Logic & API chính | `backend/ (excel_generator.py, ocr_engine.py)`, `css/`, `icons/` | Chèn nghiệp vụ xử lý, API route, luồng tự động |
+<!-- HUB_DOC_META_END -->

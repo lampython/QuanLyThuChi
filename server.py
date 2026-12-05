@@ -61,7 +61,7 @@ def api_status():
     return jsonify({
         "success": True,
         "name": "SmartFinance Pro",
-        "version": "1.8.0",
+        "version": "1.8.1",
         "ocr_engine": "QuickPick Vision AI + Fast-Track PDF Parser",
         "has_gemini_key": has_key,
         "port": PORT

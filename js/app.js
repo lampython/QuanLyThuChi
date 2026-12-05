@@ -104,10 +104,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnAuthSubmit = document.getElementById('btnAuthSubmit');
     const btnAuthSubmitText = document.getElementById('btnAuthSubmitText');
 
-    // Set Default Dates
+    // Set Default Dates (Giờ địa phương VN, không bị lệch UTC 00:00-07:00)
     const now = new Date();
-    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-    const todayStr = now.toISOString().slice(0, 10);
+    const firstDayOfMonth = Utils.getLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1));
+    const todayStr = Utils.getLocalDateString(now);
     if (filterStartDate) filterStartDate.value = firstDayOfMonth;
     if (filterEndDate) filterEndDate.value = todayStr;
     State.startDate = firstDayOfMonth;
@@ -561,8 +561,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // ==================== YẾU TỐ THỜI GIAN & LOCAL-FIRST RECONCILIATION THEO CHỈ ĐẠO CỦA SẾP ====================
+    let isSyncingOffline = false;
     async function syncPendingOfflineTransactions() {
-        if (!navigator.onLine || !SupabaseService.client) return;
+        if (isSyncingOffline || !navigator.onLine || !SupabaseService.client) return;
+        isSyncingOffline = true;
+        try {
 
         const targetWsId = SupabaseService.currentWorkspace?.id || localStorage.getItem('smartfinance_active_ws_id');
         if (!targetWsId) return;
@@ -641,6 +644,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             render();
             showToast(`🎉 Đã đồng bộ an toàn ${successCount} khoản thu chi offline lên Cloud!`);
         }
+        } finally {
+            isSyncingOffline = false;
+        }
     }
 
     async function saveTransactionUniversal(tx) {
@@ -700,12 +706,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const cloudRes = await SupabaseService.addTransaction(newTx);
             if (cloudRes && cloudRes.id) {
-                newTx.id = cloudRes.id;
-                newTx.sync_status = 'synced';
-                newTx._isOffline = false;
-                const idx = State.transactions.findIndex(t => t.id === newTx.id || t.local_timestamp === localTimestamp);
-                if (idx >= 0) {
-                    State.transactions[idx] = { ...cloudRes, categoryId: cloudRes.category_id || cloudRes.categoryId, sub_items: newTx.sub_items, sync_status: 'synced' };
+                const isSynced = cloudRes.sync_status === 'synced' || (typeof cloudRes.id === 'string' && !cloudRes.id.startsWith('tx_offline_'));
+                if (isSynced) {
+                    const syncedItem = { ...cloudRes, categoryId: cloudRes.category_id || cloudRes.categoryId, sub_items: newTx.sub_items, local_timestamp: localTimestamp, sync_status: 'synced', _isOffline: false };
+                    const idx = State.transactions.findIndex(t => t.id === newTx.id || t.id === cloudRes.id || t.local_timestamp === localTimestamp);
+                    if (idx >= 0) {
+                        State.transactions[idx] = syncedItem;
+                    }
+                    // Dọn sạch bản ghi tx_offline_ cũ trong localStorage để tránh đồng bộ lại gây double
+                    try {
+                        let cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+                        let replaced = false;
+                        cached = cached.reduce((acc, t) => {
+                            if (t.id === newTx.id || t.id === cloudRes.id || t.local_timestamp === localTimestamp) {
+                                if (!replaced) {
+                                    acc.push(syncedItem);
+                                    replaced = true;
+                                }
+                            } else {
+                                acc.push(t);
+                            }
+                            return acc;
+                        }, []);
+                        if (!replaced) cached.unshift(syncedItem);
+                        localStorage.setItem(cacheKey, JSON.stringify(cached));
+                    } catch (e) {}
                     render();
                 }
             }
@@ -902,19 +927,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         const countInc = periodTxs.filter(t => t.type === 'income').length;
         const countExp = periodTxs.filter(t => t.type === 'expense').length;
 
-        // Top Banner Numbers
-        totalBalanceVal.textContent = Utils.formatCurrency(currentTotalBalance);
-        if (subOpeningBalance) subOpeningBalance.textContent = Utils.formatCurrency(openingBalance);
-        if (mobileOpeningBalanceTag) mobileOpeningBalanceTag.innerHTML = `Đầu kỳ: ${Utils.formatCurrency(openingBalance)} <i class="fa-solid fa-pen" style="font-size: 8px; margin-left: 3px; opacity: 0.7;"></i>`;
+        // Top Banner Numbers (Bảo toàn <span id="subOpeningBalance"> bên trong mobileOpeningBalanceTag)
+        if (totalBalanceVal) totalBalanceVal.textContent = Utils.formatCurrency(currentTotalBalance);
+        if (mobileOpeningBalanceTag) {
+            const innerSub = mobileOpeningBalanceTag.querySelector('#subOpeningBalance');
+            if (innerSub) {
+                innerSub.textContent = Utils.formatCurrency(openingBalance);
+            } else {
+                mobileOpeningBalanceTag.innerHTML = `Đầu kỳ: <span id="subOpeningBalance">${Utils.formatCurrency(openingBalance)}</span> <i class="fa-solid fa-pen" style="font-size: 8.5px; margin-left: 3px; opacity: 0.7;"></i>`;
+            }
+        } else if (subOpeningBalance) {
+            subOpeningBalance.textContent = Utils.formatCurrency(openingBalance);
+        }
 
-        subTotalIncome.textContent = `+${Utils.formatCurrency(totalInc)}`;
-        subTotalExpense.textContent = `-${Utils.formatCurrency(totalExp)}`;
+        if (subTotalIncome) subTotalIncome.textContent = `+${Utils.formatCurrency(totalInc)}`;
+        if (subTotalExpense) subTotalExpense.textContent = `-${Utils.formatCurrency(totalExp)}`;
 
-        totalIncomeVal.textContent = `+${Utils.formatCurrency(totalInc)}`;
-        incomeCountLabel.textContent = `${countInc} khoản thu`;
+        if (totalIncomeVal) totalIncomeVal.textContent = `+${Utils.formatCurrency(totalInc)}`;
+        if (incomeCountLabel) incomeCountLabel.textContent = `${countInc} khoản thu`;
 
-        totalExpenseVal.textContent = `-${Utils.formatCurrency(totalExp)}`;
-        expenseCountLabel.textContent = `${countExp} khoản chi`;
+        if (totalExpenseVal) totalExpenseVal.textContent = `-${Utils.formatCurrency(totalExp)}`;
+        if (expenseCountLabel) expenseCountLabel.textContent = `${countExp} khoản chi`;
 
         // Table List
         const fullFilteredList = getTableFilteredList();
@@ -1140,7 +1173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function setModalType(type, targetCatId = null) {
         txType.value = type;
         const isInc = type === 'income';
-        document.querySelectorAll('.tab-type-btn').forEach(b => {
+        document.querySelectorAll('#txModal .tab-type-btn').forEach(b => {
             b.classList.toggle('active', b.dataset.type === type);
         });
         
@@ -1295,11 +1328,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     aiSentenceInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
+            clearTimeout(aiInputDebounceTimer);
             const text = aiSentenceInput.value.trim();
             if (text) {
                 applyParsedSentence(text);
             }
-            txForm?.dispatchEvent(new Event('submit'));
+            txForm?.dispatchEvent(new Event('submit', { cancelable: true }));
         }
     });
 
@@ -1806,18 +1840,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         try {
             offlineCurrentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            let mimeType = 'audio/webm';
-            if (typeof MediaRecorder !== 'undefined') {
-                if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-                    mimeType = 'audio/webm;codecs=opus';
-                } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4')) {
-                    mimeType = 'audio/mp4';
-                } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/aac')) {
-                    mimeType = 'audio/aac';
+            let mimeType = '';
+            const recOptions = {};
+            if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+                const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+                for (const c of candidates) {
+                    if (MediaRecorder.isTypeSupported(c)) {
+                        mimeType = c;
+                        recOptions.mimeType = c;
+                        break;
+                    }
                 }
             }
 
-            offlineMediaRecorder = new MediaRecorder(offlineCurrentStream, { mimeType });
+            offlineMediaRecorder = recOptions.mimeType
+                ? new MediaRecorder(offlineCurrentStream, recOptions)
+                : new MediaRecorder(offlineCurrentStream);
+            if (!mimeType) mimeType = offlineMediaRecorder.mimeType || 'audio/webm';
             offlineAudioChunks = [];
             liveRecognizedText = '';
 
@@ -2479,7 +2518,7 @@ Quy tắc:
         if (e.target === txModal) closeModal();
     });
 
-    document.querySelectorAll('.tab-type-btn').forEach(btn => {
+    document.querySelectorAll('#txModal .tab-type-btn').forEach(btn => {
         btn.addEventListener('click', () => setModalType(btn.dataset.type));
     });
 
@@ -2507,8 +2546,11 @@ Quy tắc:
         if (parsed > 0) e.target.value = parsed.toLocaleString('vi-VN');
     });
 
+    let isSubmittingTx = false;
     txForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSubmittingTx) return;
+        clearTimeout(aiInputDebounceTimer);
         
         // Nếu người dùng vừa gõ câu AI mà chưa bóc tách số tiền
         if (aiSentenceInput && aiSentenceInput.value.trim() && (!txAmount.value || Utils.parseInputAmount(txAmount.value) <= 0)) {
@@ -2528,10 +2570,20 @@ Quy tắc:
             return;
         }
 
-        // Tự học ký ức cá nhân cho ghi chú chính và các món con
-        Utils.savePersonalLearning(note, categoryId, type);
+        isSubmittingTx = true;
+        const btnSaveTxModal = document.getElementById('btnSaveTxModal');
+        const originalBtnHtml = btnSaveTxModal ? btnSaveTxModal.innerHTML : '';
+        if (btnSaveTxModal) {
+            btnSaveTxModal.disabled = true;
+            btnSaveTxModal.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+        }
+
+        // Tự học ký ức cá nhân cho ghi chú chính và các món con (KHÔNG học danh mục "Chưa phân loại")
+        if (categoryId && !categoryId.includes('unclassified')) {
+            Utils.savePersonalLearning(note, categoryId, type);
+        }
         sub_items.forEach(sub => {
-            if (sub.name && sub.categoryId) {
+            if (sub.name && sub.categoryId && !sub.categoryId.includes('unclassified')) {
                 Utils.savePersonalLearning(sub.name, sub.categoryId, type);
             }
         });
@@ -2551,6 +2603,12 @@ Quy tắc:
             closeModal();
         } catch (err) {
             showToast('⚠️ Lỗi: ' + (err.message || 'Không thể lưu giao dịch'));
+        } finally {
+            isSubmittingTx = false;
+            if (btnSaveTxModal) {
+                btnSaveTxModal.disabled = false;
+                btnSaveTxModal.innerHTML = originalBtnHtml;
+            }
         }
     });
 
@@ -2762,7 +2820,7 @@ Quy tắc:
             await SupabaseService.createWorkspace(name);
             showToast(`Đã tạo sổ mới: "${name}"`);
             document.getElementById('createWsModal').classList.remove('active');
-            renderWorkspaceDropdown();
+            renderHeaderWorkspaceSelector();
             await loadTransactionsData();
         } catch (err) {
             showToast('⚠️ Lỗi tạo sổ: ' + err.message);
@@ -2794,41 +2852,41 @@ Quy tắc:
 
         const membersListTbody = document.getElementById('membersTableBody') || document.getElementById('membersListTbody');
         if (!membersListTbody) return;
-        membersListTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:16px;">Đang tải danh sách thành viên...</td></tr>';
+        membersListTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:16px;">Đang tải danh sách thành viên...</td></tr>';
         
         try {
             const members = await SupabaseService.fetchMembers();
             if (!members || members.length === 0) {
-                membersListTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:16px;">Chưa có thành viên nào khác trong sổ này.</td></tr>';
+                membersListTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:16px;">Chưa có thành viên nào khác trong sổ này.</td></tr>';
                 return;
             }
             membersListTbody.innerHTML = members.map(m => {
                 const isMe = m.user_id === SupabaseService.currentUser?.id;
-                const roleBadge = m.role === 'owner' ? '👑 Owner' : (m.role === 'admin' ? '⭐ Admin' : '✍️ Ghi chép');
+                const roleBadge = m.role === 'owner' ? '👑 Owner' : (m.role === 'admin' ? '⭐ Admin' : (m.role === 'viewer' ? '👁️ Xem' : '✍️ Ghi chép'));
                 const statusTag = m.status === 'pending' ? ' <span style="font-size:10px; color:#f59e0b; background:#fef3c7; padding:2px 6px; border-radius:4px;">(Đang chờ nhận)</span>' : '';
                 const canDelete = (State.userRole === 'owner' || State.userRole === 'admin') && !isMe && m.role !== 'owner';
+                const joinDateStr = m.created_at ? ` • Tham gia: ${new Date(m.created_at).toLocaleDateString('vi-VN')}` : '';
 
                 return `
                     <tr>
                         <td>
                             <div class="member-user-cell">
-                                <div class="member-avatar-mini">${(m.profiles?.full_name || m.user_email || 'U')[0].toUpperCase()}</div>
+                                <div class="member-avatar-mini">${Utils.escapeHtml((m.profiles?.full_name || m.user_email || 'U')[0].toUpperCase())}</div>
                                 <div>
-                                    <div style="font-weight:700;">${m.profiles?.full_name || m.user_email} ${isMe ? '(Bạn)' : ''}${statusTag}</div>
-                                    <div style="font-size:11px; color:var(--text-muted);">${m.user_email || ''}</div>
+                                    <div style="font-weight:700;">${Utils.escapeHtml(m.profiles?.full_name || m.user_email || '')} ${isMe ? '(Bạn)' : ''}${statusTag}</div>
+                                    <div style="font-size:11px; color:var(--text-muted);">${Utils.escapeHtml(m.user_email || '')}${joinDateStr}</div>
                                 </div>
                             </div>
                         </td>
                         <td><span class="role-pill">${roleBadge}</span></td>
-                        <td><span style="font-size:12px; color:var(--text-muted);">${m.created_at ? new Date(m.created_at).toLocaleDateString('vi-VN') : '---'}</span></td>
-                        <td>
-                            ${canDelete ? `<button class="btn-icon-table btn-del-table" onclick="handleRemoveMember('${m.id}')" title="Xóa thành viên"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        <td style="text-align: center;">
+                            ${canDelete ? `<button class="btn-icon-table btn-del-table" onclick="handleRemoveMember('${m.id}')" title="Xóa thành viên"><i class="fa-solid fa-trash"></i></button>` : '<span style="color:#cbd5e1;">—</span>'}
                         </td>
                     </tr>
                 `;
             }).join('');
         } catch (e) {
-            membersListTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:red; padding:16px;">Lỗi tải thành viên: ${e.message}</td></tr>`;
+            membersListTbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:red; padding:16px;">Lỗi tải thành viên: ${Utils.escapeHtml(e.message)}</td></tr>`;
         }
     }
 
@@ -2897,10 +2955,10 @@ Quy tắc:
                 return `
                     <tr>
                         <td style="font-size:12px; color:var(--text-muted);">${l.created_at ? new Date(l.created_at).toLocaleString('vi-VN') : '---'}</td>
-                        <td>${actionBadge}</td>
-                        <td style="font-weight:700;">${l.profiles?.full_name || l.user_email || 'Thành viên'}</td>
-                        <td style="font-size:12px;">${l.details || 'Thao tác dữ liệu'}</td>
-                        <td style="font-size:12px; color:var(--text-muted);">${l.reason || '---'}</td>
+                        <td style="font-weight:700;">${Utils.escapeHtml(l.profiles?.full_name || l.user_email || 'Thành viên')}</td>
+                        <td style="text-align:center;">${actionBadge}</td>
+                        <td style="font-size:12px;">${Utils.escapeHtml(l.details || 'Thao tác dữ liệu')}</td>
+                        <td style="font-size:12px; color:var(--text-muted);">${Utils.escapeHtml(l.reason || '---')}</td>
                     </tr>
                 `;
             }).join('');
@@ -3100,6 +3158,8 @@ Quy tắc:
 
     document.getElementById('closeReportsModalBtn')?.addEventListener('click', () => {
         document.getElementById('reportsModal').classList.remove('active');
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
+        document.getElementById('btnNavHome')?.classList.add('active');
     });
 
     // ==================== FILTER EVENTS ====================
@@ -3145,6 +3205,7 @@ Quy tắc:
 
     // Export Excel
     btnExportCsv?.addEventListener('click', async () => {
+        settingsMenuPopup?.classList.remove('active');
         const currentFiltered = getTableFilteredList();
         const wsName = SupabaseService.currentWorkspace ? SupabaseService.currentWorkspace.name : 'Sổ Thu Chi';
         let periodLabel = 'Tháng này';
@@ -3617,7 +3678,7 @@ Quy tắc:
         const now = new Date();
         const hours = now.getHours();
         const minutes = now.getMinutes();
-        const todayKey = now.toISOString().slice(0, 10);
+        const todayKey = Utils.getLocalDateString(now);
 
         // 1. Mốc 12h trưa (12:00 -> 12:15)
         if (hours === 12 && minutes < 15) {
@@ -3647,22 +3708,25 @@ Quy tắc:
 
     // ==================== OFFLINE MANAGER (TỰ ĐỘNG TẢI NỀN VỀ MÁY) ====================
     window.OfflineManager = {
-        cacheName: 'sothuchi-offline-v1.7.5',
+        cacheName: 'sothuchi-offline-v1.8.1',
         assets: [
             '/',
             '/index.html',
+            '/giaodien1.html',
             '/manifest.json',
             '/favicon.ico',
             '/css/styles.css',
-            '/css/styles.css?v=1.7.5',
+            '/css/styles.css?v=1.8.1',
             '/js/utils.js',
-            '/js/utils.js?v=1.7.5',
+            '/js/utils.js?v=1.8.1',
             '/js/data.js',
-            '/js/data.js?v=1.7.5',
+            '/js/data.js?v=1.8.1',
             '/js/supabase-config.js',
-            '/js/supabase-config.js?v=1.7.5',
+            '/js/supabase-config.js?v=1.8.1',
+            '/js/invoice-scanner.js',
+            '/js/invoice-scanner.js?v=1.8.1',
             '/js/app.js',
-            '/js/app.js?v=1.7.5',
+            '/js/app.js?v=1.8.1',
             '/libs/fontawesome.min.css',
             '/libs/chart.min.js',
             '/libs/exceljs.min.js',
@@ -3809,6 +3873,7 @@ Quy tắc:
     let currentBatchParsedList = [];
 
     function openBatchNotesModal() {
+        settingsMenuPopup?.classList.remove('active');
         if (!batchNotesModal) return;
         batchNotesModal.classList.add('active');
         if (batchNotesInput) {
@@ -4142,13 +4207,13 @@ Quy tắc:
     mobileDebtQuickStrip?.addEventListener('click', openDebtsModal);
 
     btnNavDebts?.addEventListener('click', () => {
-        document.querySelectorAll('.mobile-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
         btnNavDebts?.classList.add('active');
         openDebtsModal();
     });
 
     btnNavHome?.addEventListener('click', () => {
-        document.querySelectorAll('.mobile-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
         btnNavHome?.classList.add('active');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -4158,13 +4223,13 @@ Quy tắc:
     });
 
     btnNavBatchNotes?.addEventListener('click', () => {
-        document.querySelectorAll('.mobile-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
         btnNavBatchNotes?.classList.add('active');
         openBatchNotesModal();
     });
 
     btnNavReports?.addEventListener('click', () => {
-        document.querySelectorAll('.mobile-nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mobile-nav-item, .ios-tab-item').forEach(b => b.classList.remove('active'));
         btnNavReports?.classList.add('active');
         document.getElementById('btnOpenReports')?.click();
     });
@@ -4433,7 +4498,7 @@ Quy tắc:
                 if (caretH) caretH.style.transform = isShow ? 'rotate(0deg)' : 'rotate(180deg)';
             });
 
-            // Action: Trả nợ / Cấn trừ
+            // Action: Trả nợ / Cấn trừ (Dùng Custom Prompt chuẩn Fluent, không dùng prompt trình duyệt)
             card.querySelector('.btn-debt-repay')?.addEventListener('click', async (e) => {
                 const id = e.currentTarget.getAttribute('data-id');
                 const target = debts.find(d => d.id === id);
@@ -4441,16 +4506,30 @@ Quy tắc:
 
                 const isBorrow = target.type === 'borrow';
                 const actionLabel = isBorrow ? 'trả nợ / cấn trừ cho' : 'thu hồi nợ từ';
-                const inputStr = prompt(`Nhập số tiền ${actionLabel} ${target.contact} (Còn lại: ${Utils.formatCurrency(target.remainingAmount)}):`, target.remainingAmount);
+                const inputStr = await showCustomPrompt({
+                    title: isBorrow ? 'Trả Nợ / Cấn Trừ' : 'Thu Hồi Nợ',
+                    message: `Nhập số tiền ${actionLabel} ${target.contact} (Còn lại: ${Utils.formatCurrency(target.remainingAmount)}):`,
+                    defaultValue: String(target.remainingAmount || ''),
+                    placeholder: 'Ví dụ: 500k hoặc 500000',
+                    okText: 'Tiếp tục'
+                });
                 if (inputStr === null) return;
                 const amt = Utils.parseInputAmount(inputStr);
                 if (amt <= 0) {
-                    showToast('Số tiền không hợp lệ!');
+                    showToast('⚠️ Số tiền không hợp lệ!');
                     return;
                 }
 
                 const defaultNote = isBorrow ? `Trả nợ cho ${target.contact}` : `Thu nợ từ ${target.contact}`;
-                const noteStr = prompt('Nhập nội dung / lý do (ví dụ: Điện nước cấn trừ, Chuyển khoản...):', defaultNote) || defaultNote;
+                const notePrompt = await showCustomPrompt({
+                    title: 'Ghi Chú Giao Dịch',
+                    message: 'Nhập nội dung / lý do (ví dụ: Điện nước cấn trừ, Chuyển khoản...):',
+                    defaultValue: defaultNote,
+                    placeholder: defaultNote,
+                    okText: 'Xác nhận'
+                });
+                if (notePrompt === null) return;
+                const noteStr = notePrompt.trim() || defaultNote;
                 AppData.recordDebtRepayment(id, amt, noteStr);
 
                 // Đồng bộ Sổ Thu Chi: Tôi trả nợ -> Chi tiền (expense); Tôi thu nợ -> Thu tiền (income)
@@ -4472,7 +4551,7 @@ Quy tắc:
                 showToast(`✅ Đã ghi nhận ${Utils.formatCurrency(amt)} cho ${target.contact} & đồng bộ Sổ Thu Chi!`);
             });
 
-            // Action: Mượn thêm
+            // Action: Mượn thêm (Dùng Custom Prompt chuẩn Fluent)
             card.querySelector('.btn-debt-more')?.addEventListener('click', async (e) => {
                 const id = e.currentTarget.getAttribute('data-id');
                 const target = debts.find(d => d.id === id);
@@ -4480,16 +4559,30 @@ Quy tắc:
 
                 const isBorrow = target.type === 'borrow';
                 const actionLabel = isBorrow ? 'mượn thêm từ' : 'cho vay thêm đối với';
-                const inputStr = prompt(`Nhập số tiền ${actionLabel} ${target.contact}:`, '500000');
+                const inputStr = await showCustomPrompt({
+                    title: isBorrow ? 'Mượn Thêm Nợ' : 'Cho Vay Thêm',
+                    message: `Nhập số tiền ${actionLabel} ${target.contact}:`,
+                    defaultValue: '500000',
+                    placeholder: 'Ví dụ: 500k hoặc 1tr',
+                    okText: 'Tiếp tục'
+                });
                 if (inputStr === null) return;
                 const amt = Utils.parseInputAmount(inputStr);
                 if (amt <= 0) {
-                    showToast('Số tiền không hợp lệ!');
+                    showToast('⚠️ Số tiền không hợp lệ!');
                     return;
                 }
 
                 const defaultNote = isBorrow ? `Mượn thêm từ ${target.contact}` : `Cho ${target.contact} vay thêm`;
-                const noteStr = prompt('Nhập ghi chú mượn thêm:', defaultNote) || defaultNote;
+                const notePrompt = await showCustomPrompt({
+                    title: 'Ghi Chú Mượn Thêm',
+                    message: 'Nhập nội dung / mục đích:',
+                    defaultValue: defaultNote,
+                    placeholder: defaultNote,
+                    okText: 'Xác nhận'
+                });
+                if (notePrompt === null) return;
+                const noteStr = notePrompt.trim() || defaultNote;
                 AppData.recordDebtBorrowMore(id, amt, noteStr);
 
                 // Đồng bộ Sổ Thu Chi: Mượn thêm -> Thu tiền (income); Cho vay thêm -> Chi tiền (expense)
@@ -4511,14 +4604,23 @@ Quy tắc:
                 showToast(`✅ Đã ghi nhận thêm ${Utils.formatCurrency(amt)} & đồng bộ Sổ Thu Chi!`);
             });
 
-            // Action: Tất toán
+            // Action: Tất toán (Dùng Custom Confirm chuẩn Fluent)
             card.querySelector('.btn-debt-settle')?.addEventListener('click', async (e) => {
                 const id = e.currentTarget.getAttribute('data-id');
                 const target = debts.find(d => d.id === id);
                 if (!target) return;
 
                 const remain = target.remainingAmount;
-                if (confirm(`Xác nhận chốt tất toán xong khoản nợ của ${target.contact}?`)) {
+                const res = await showCustomConfirm({
+                    title: 'Chốt Tất Toán Công Nợ?',
+                    message: `Xác nhận hoàn tất toàn bộ khoản nợ còn lại (${Utils.formatCurrency(remain)}) với ${target.contact}?`,
+                    okText: 'Chốt Tất Toán',
+                    okColor: '#059669',
+                    icon: 'fa-solid fa-circle-check',
+                    iconBg: '#ecfdf5',
+                    iconColor: '#059669'
+                });
+                if (res && res.confirmed) {
                     AppData.settleDebt(id);
 
                     if (remain > 0) {
@@ -4543,13 +4645,19 @@ Quy tắc:
                 }
             });
 
-            // Action: Xóa
+            // Action: Xóa (Dùng Custom Confirm chuẩn Fluent)
             card.querySelector('.btn-debt-delete')?.addEventListener('click', async (e) => {
                 const id = e.currentTarget.getAttribute('data-id');
                 const target = debts.find(d => d.id === id);
                 if (!target) return;
 
-                if (confirm(`Bạn có chắc chắn muốn xóa khoản nợ của ${target.contact}?`)) {
+                const res = await showCustomConfirm({
+                    title: 'Xóa Khoản Công Nợ?',
+                    message: `Bạn có chắc chắn muốn xóa vĩnh viễn khoản công nợ của ${target.contact}?`,
+                    okText: 'Xóa Khoản Nợ',
+                    okColor: '#dc2626'
+                });
+                if (res && res.confirmed) {
                     AppData.deleteDebt(id);
                     renderDebtsList(currentDebtFilterTab);
                     updateDebtsSummaryUI();
@@ -4565,11 +4673,39 @@ Quy tắc:
     // Khởi tạo hiển thị badges công nợ ngay khi nạp trang
     updateDebtsSummaryUI();
 
-    function showToast(msg) {
+    let toastHideTimer = null;
+    function showToast(msg, duration = 3500) {
         const toast = document.getElementById('toastPopup');
         if (!toast) return;
         toast.textContent = msg;
-        toast.style.display = 'block';
-        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        toast.classList.add('show');
+        toast.style.display = 'flex';
+        if (toastHideTimer) clearTimeout(toastHideTimer);
+        toastHideTimer = setTimeout(() => {
+            toast.classList.remove('show');
+            toastHideTimer = setTimeout(() => {
+                if (!toast.classList.contains('show')) toast.style.display = 'none';
+            }, 240);
+        }, duration);
     }
+
+    // Expose chuẩn toàn bộ API cần thiết cho QuickVoiceController, InvoiceScanner và các nút điều hướng
+    window.showToast = showToast;
+    window.showCustomConfirm = showCustomConfirm;
+    window.showCustomPrompt = showCustomPrompt;
+    window.saveTransactionUniversal = saveTransactionUniversal;
+    window.renderAppUI = render;
+    window.refreshAppView = loadTransactionsData;
+    window.startOfflineAudioRecording = startOfflineAudioRecording;
+    window.stopOfflineAudioRecording = stopOfflineAudioRecording;
+    window.applySubItemsToModal = (items) => {
+        currentModalSubItems = Array.isArray(items) ? items : [];
+        renderSubItemsInModal();
+        toggleSubItemsSection(currentModalSubItems.length > 0);
+    };
+    window.resetModalSubItems = () => {
+        currentModalSubItems = [];
+        renderSubItemsInModal();
+        toggleSubItemsSection(false);
+    };
 });
