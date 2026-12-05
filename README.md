@@ -132,30 +132,45 @@ Mỗi khi Agent hoàn thành sửa code hoặc nâng cấp tính năng, **BẮT 
 ---
 
 <!-- HUB_DOC_META_START -->
-## 📌 Phiên Bản & Workflow Code
+## 📌 Phiên Bản & Sơ Đồ Khối Code
 
-- **Phiên bản (Version):** `v1.8.1` *(Nguồn: `version.json`)*
-- **Nhóm / Danh mục:** `PERSONAL` · `Tài chính`
-- **Hình thức chạy:** `BAT` · Port `5188`
-- **Git:** Nhánh `main` (`c39a477`)
-- **Công nghệ phát hiện từ mã nguồn:** `Python`, `Windows Batch`
-- **Đồng bộ tài liệu:** 11:26:18 5/12/2026
-
-### 🔀 Workflow Vận Hành Code
+> **Version:** `v1.8.2` *(Nguồn: `version.json`)* · **Nhóm:** `PERSONAL` · **Loại:** `BAT` · Port `5188` · Git `main`
+- **Công nghệ thật trong mã nguồn:** `Python`, `Windows Batch`, `Web API`, `Excel`, `PDF` *(Đồng bộ: 13:36:01 5/12/2026)*
 
 ```mermaid
 flowchart LR
-    START["Khoi chay: Chay_App.bat / server.py / index.html"]
-    CORE["Xu ly chinh: backend/ excel_generator.py, ocr_engine.p…"]
-    START --> CORE
-    OUT["Dich vu Port :5188"]
-    CORE --> OUT
+    classDef entry fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:1.5px
+    classDef ui fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:1.5px
+    classDef core fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:1.5px
+    classDef data fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:1.5px
+    subgraph B1["Khoi 1: Khoi Chay"]
+        direction TB
+        E1["Diem vao: Chay_App.bat · server.py"]:::entry
+        E2["Lenh goi: python server.py"]:::entry
+    end
+    subgraph B2["Khoi 2: Giao Dien va API"]
+        direction TB
+        U2["API: ROUTE /, ROUTE / path:path , RO…"]:::ui
+    end
+    subgraph B3["Khoi 3: Xu Ly Nghiep Vu"]
+        direction TB
+        C1["Xu ly: backend/ excel_generator.py, ocr_…"]:::core
+        C2["Ham/Class: add_header , index , static_pro…"]:::core
+    end
+    subgraph B4["Khoi 4: Du Lieu va Dau Ra"]
+        direction TB
+        D2["Cau hinh: 01_PRD_SPECS.json, 02_SYSTEM_DE…"]:::data
+        D3["Dau ra: Cong :5188"]:::data
+    end
+    B1 --> B2 --> B3 --> B4
 ```
 
 ### 🧩 Điểm Chèn Code & Cấu Trúc Chính
 
-| Vai trò | File / Thư mục thật | Vị trí mở rộng |
+| Khối / Vai trò | File / Thư mục / Thành phần thật | Chèn thêm ở đây để... |
 | :--- | :--- | :--- |
-| Điểm khởi chạy | `Chay_App.bat`, `server.py`, `index.html` | Khởi tạo app, parse cấu hình & mở luồng chính |
-| Logic & API chính | `backend/ (excel_generator.py, ocr_engine.py)`, `css/`, `icons/` | Chèn nghiệp vụ xử lý, API route, luồng tự động |
+| Khởi chạy & Entry | `Chay_App.bat`, `server.py`, `index.html` | Sửa luồng khởi động, biến môi trường, tham số dòng lệnh |
+| Giao diện & Route | `ROUTE /`, `ROUTE /<path:path>` | Chèn nút bấm, form UI, endpoint mới |
+| Nghiệp vụ & Luồng nền | `backend/ (excel_generator.py, ocr_engine.py)`, `css/`, `add_header()`, `index()` | Chèn logic xử lý, worker nền, tích hợp API/bot |
+| Dữ liệu & Cấu hình | `01_PRD_SPECS.json`, `02_SYSTEM_DESIGN.json` | Chèn schema bảng, cấu hình JSON, thư mục xuất file |
 <!-- HUB_DOC_META_END -->

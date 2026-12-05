@@ -1265,5 +1265,42 @@ const Utils = {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+    },
+
+    /**
+     * Khử trùng lặp kết quả Web Speech API trên Android Chrome (tránh lặp câu khi interimResults=true)
+     */
+    dedupSpeechResults(results) {
+        let finalText = '';
+        let interimText = '';
+        if (!results) return { finalText, interimText, combined: '', isFinal: false };
+
+        const mergeChunk = (acc, chunk) => {
+            const c = (chunk || '').trim();
+            if (!c) return acc;
+            if (!acc) return c;
+            const accLower = acc.toLowerCase();
+            const cLower = c.toLowerCase();
+            if (cLower.startsWith(accLower)) return c;
+            if (accLower.endsWith(cLower) || accLower.includes(cLower)) return acc;
+            return acc + ' ' + c;
+        };
+
+        for (let i = 0; i < results.length; i++) {
+            const chunk = results[i][0]?.transcript || '';
+            if (results[i].isFinal) {
+                finalText = mergeChunk(finalText, chunk);
+            } else {
+                interimText = mergeChunk(interimText, chunk);
+            }
+        }
+
+        const combined = mergeChunk(finalText, interimText).trim();
+        return {
+            finalText: finalText.trim(),
+            interimText: interimText.trim(),
+            combined,
+            isFinal: finalText.trim().length > 0
+        };
     }
 };

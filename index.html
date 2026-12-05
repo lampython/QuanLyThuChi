@@ -2927,12 +2927,12 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.2) -->
-    <script src="js/utils.js?v=1.8.1"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.3) -->
+    <script src="js/utils.js?v=1.8.3"></script>
     <script src="js/data.js?v=1.8.1"></script>
     <script src="js/supabase-config.js?v=1.8.2"></script>
     <script src="js/invoice-scanner.js?v=1.8.1"></script>
-    <script src="js/app.js?v=1.8.2"></script>
+    <script src="js/app.js?v=1.8.3"></script>
 
     <!-- PWA Offline-First Service Worker Registration & Self-Injection -->
     <script>
@@ -3033,6 +3033,7 @@
             parsedData: null,
             latestTranscript: '',
             hasFinalized: false,
+            isSaving: false,
             countdownTimer: null,
             remainingSec: 3,
 
@@ -3054,18 +3055,24 @@
 
                     this.recognition.onresult = (e) => {
                         let finalText = '';
-                        let interimText = '';
-                        for (let i = 0; i < e.results.length; i++) {
-                            const chunk = e.results[i][0]?.transcript || '';
-                            if (e.results[i].isFinal) {
-                                finalText += chunk + ' ';
-                            } else {
-                                interimText += chunk + ' ';
+                        let combined = '';
+                        let isFinal = false;
+                        if (typeof Utils !== 'undefined' && typeof Utils.dedupSpeechResults === 'function') {
+                            const parsedSpeech = Utils.dedupSpeechResults(e.results);
+                            finalText = parsedSpeech.finalText;
+                            combined = parsedSpeech.combined;
+                            isFinal = parsedSpeech.isFinal;
+                        } else {
+                            let interimText = '';
+                            for (let i = 0; i < e.results.length; i++) {
+                                const chunk = e.results[i][0]?.transcript || '';
+                                if (e.results[i].isFinal) finalText += chunk + ' ';
+                                else interimText += chunk + ' ';
                             }
+                            combined = (finalText + interimText).trim();
+                            isFinal = finalText.trim().length > 0;
                         }
-                        const combined = (finalText + interimText).trim();
                         this.latestTranscript = combined;
-                        const isFinal = finalText.trim().length > 0;
                         this.handleTranscript(isFinal ? finalText.trim() : combined, isFinal);
                     };
 
@@ -3136,6 +3143,7 @@
                 this.parsedData = null;
                 this.latestTranscript = '';
                 this.hasFinalized = false;
+                this.isSaving = false;
 
                 const transcriptEl = document.getElementById('voiceSheetTranscript');
                 if (transcriptEl) {
@@ -3329,9 +3337,11 @@
             saveNow() {
                 this.stopCountdown();
                 this.stopListening();
-                if (!this.parsedData) return;
+                if (this.isSaving || !this.parsedData) return;
 
+                this.isSaving = true;
                 const res = this.parsedData;
+                this.parsedData = null;
                 const txForm = document.getElementById('txForm');
                 const txId = document.getElementById('txId');
                 const txType = document.getElementById('txType');
@@ -3375,6 +3385,7 @@
                 if (txForm) {
                     txForm.dispatchEvent(new Event('submit', { cancelable: true }));
                 }
+                this.isSaving = false;
             },
 
             openInDetailedForm() {

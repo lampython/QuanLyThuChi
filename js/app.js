@@ -1779,11 +1779,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 offlineSpeechRecognition.lang = 'vi-VN';
 
                 offlineSpeechRecognition.onresult = (e) => {
-                    let full = '';
-                    for (let i = 0; i < e.results.length; i++) {
-                        full += e.results[i][0].transcript + ' ';
+                    if (typeof Utils !== 'undefined' && typeof Utils.dedupSpeechResults === 'function') {
+                        liveRecognizedText = Utils.dedupSpeechResults(e.results).combined;
+                    } else {
+                        let full = '';
+                        for (let i = 0; i < e.results.length; i++) {
+                            full += e.results[i][0].transcript + ' ';
+                        }
+                        liveRecognizedText = full.trim();
                     }
-                    liveRecognizedText = full.trim();
                     if (modalInlineRecText && isOfflineRecording) {
                         modalInlineRecText.textContent = `🎙️ "${liveRecognizedText}"`;
                     }
