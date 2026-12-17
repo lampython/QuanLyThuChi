@@ -3859,11 +3859,35 @@ Quy tắc:
             } else if (Notification.permission === 'denied') {
                 alertPermStatusHint.textContent = 'Quyền thông báo đang bị chặn trong cài đặt trình duyệt';
                 alertPermStatusHint.style.color = '#dc2626';
+                isNotificationGranted().then(granted => {
+                    if (granted && alertPermStatusHint) {
+                        alertPermStatusHint.textContent = '✓ Đã cấp quyền thông báo cho ứng dụng';
+                        alertPermStatusHint.style.color = '#059669';
+                    }
+                });
             } else {
                 alertPermStatusHint.textContent = 'Sẽ xin quyền thông báo & chuông khi bật';
                 alertPermStatusHint.style.color = '#64748b';
             }
         }
+    }
+
+    async function isNotificationGranted() {
+        if (!('Notification' in window)) return false;
+        if (Notification.permission === 'granted') {
+            localStorage.setItem('sothuchi_notif_granted', 'true');
+            return true;
+        }
+        if (navigator.permissions && navigator.permissions.query) {
+            try {
+                const p = await navigator.permissions.query({ name: 'notifications' });
+                if (p && p.state === 'granted') {
+                    localStorage.setItem('sothuchi_notif_granted', 'true');
+                    return true;
+                }
+            } catch (e) {}
+        }
+        return false;
     }
 
     async function ensureNotificationPermission() {
@@ -3872,8 +3896,7 @@ Quy tắc:
             return true;
         }
         // Nếu đã cấp quyền cho app rồi thì thôi, không xin lại
-        if (Notification.permission === 'granted') {
-            localStorage.setItem('sothuchi_notif_granted', 'true');
+        if (await isNotificationGranted()) {
             return true;
         }
         if (Notification.permission === 'denied') {
@@ -3981,14 +4004,19 @@ Quy tắc:
 
     document.getElementById('btnSaveAlertConfig')?.addEventListener('click', async () => {
         const wantsEnabled = modalAlertMasterToggle ? modalAlertMasterToggle.checked : true;
+        const saved = saveAlertTimes(editingAlertTimes);
         if (wantsEnabled) {
             const ok = await ensureNotificationPermission();
-            if (!ok) return;
+            if (!ok) {
+                localStorage.setItem('sothuchi_reminder_active', 'false');
+                updateAlertSummaryUI();
+                return;
+            }
             localStorage.setItem('sothuchi_reminder_active', 'true');
         } else {
             localStorage.setItem('sothuchi_reminder_active', 'false');
         }
-        const saved = saveAlertTimes(editingAlertTimes);
+        updateAlertSummaryUI();
         alertConfigModal?.classList.remove('active');
         const activeCount = saved.filter(t => t.enabled !== false).length;
         showToast(wantsEnabled
