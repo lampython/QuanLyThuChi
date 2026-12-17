@@ -112,8 +112,8 @@
                     <i class="fa-solid fa-paste"></i>
                 </button>
 
-                <!-- 1.85 Nút Quét Hóa Đơn & Bill AI (QuickPick Vision) -->
-                <button class="btn-tool-icon-circle btn-tool-invoice-scan" id="btnOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền (QuickPick Vision AI)">
+                <!-- 1.85 Nút Quét Hóa Đơn & Bill AI -->
+                <button class="btn-tool-icon-circle btn-tool-invoice-scan" id="btnOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền AI">
                     <i class="fa-solid fa-receipt"></i>
                 </button>
 
@@ -214,7 +214,6 @@
                             <div class="menu-group-label" style="font-size: 10px; font-weight: 700; color: #94a3b8; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.5px;">Tiện ích & Cập nhật</div>
                             <button class="menu-item-btn" id="btnMenuInvoiceScan" onclick="InvoiceScanner.openModal();" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
                                 <i class="fa-solid fa-receipt" style="color: #16a34a;"></i> <span>Quét Hóa Đơn / Bill AI</span>
-                                <span class="badge-update-action" style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #16a34a; color: #ffffff; font-weight: 800; margin-left: auto;">QuickPick ⚡</span>
                             </button>
                             <button class="menu-item-btn btn-menu-force-update" id="btnMenuForceUpdate" onclick="handleForceUpdateApp()" style="background: #eff6ff; border: 1px solid #bfdbfe;">
                                 <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.8.0)</span>
@@ -281,7 +280,7 @@
                 <span class="update-pulse-icon">🚀</span>
                 <div class="update-banner-text">
                     <strong>Đã có phiên bản mới v1.8.0!</strong>
-                    <span>Tích hợp Quét Hóa Đơn & Bill AI (QuickPick Vision), đối soát VND & nạp món con.</span>
+                    <span>Tích hợp Quét Hóa Đơn & Bill AI, đối soát VND & nạp món con.</span>
                 </div>
             </div>
             <div class="update-banner-actions">
@@ -398,12 +397,12 @@
                 </div>
 
                 <!-- Dải Tiện Ích Quét Hóa Đơn Bill AI Dành Cho Điện Thoại (Mobile Invoice Scan Strip) -->
-                <div class="mobile-invoice-quick-strip" id="mobileInvoiceQuickStrip" onclick="InvoiceScanner.openModal()" title="Chạm để Quét Hóa Đơn / Bill tính tiền bằng QuickPick Vision AI">
+                <div class="mobile-invoice-quick-strip" id="mobileInvoiceQuickStrip" onclick="InvoiceScanner.openModal()" title="Chạm để Quét Hóa Đơn / Bill tính tiền AI">
                     <div class="invoice-strip-left">
                         <span class="invoice-strip-icon-circle"><i class="fa-solid fa-receipt"></i></span>
                         <div class="invoice-strip-info">
                             <span class="invoice-strip-title">Quét Hóa Đơn & Bill AI:</span>
-                            <span class="invoice-strip-sub">QuickPick Vision • Bóc tách tự động</span>
+                            <span class="invoice-strip-sub">AI Vision • Bóc tách tự động</span>
                         </div>
                     </div>
                     <div class="invoice-strip-right">
@@ -441,7 +440,7 @@
                             <span class="debts-pill-badge" id="tableDebtsBadge" style="display: none;">0</span>
                         </button>
 
-                        <button type="button" class="btn-scan-invoice-pill" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền (QuickPick Vision AI)">
+                        <button type="button" class="btn-scan-invoice-pill" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền AI">
                             <i class="fa-solid fa-receipt"></i> <span>Quét Hóa Đơn</span>
                         </button>
 
@@ -1307,7 +1306,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 16: QUÉT HÓA ĐƠN & BILL AI (QUICKPICK VISION) ==================== -->
+    <!-- ==================== MODAL 16: QUÉT HÓA ĐƠN & BILL AI ==================== -->
     <div class="modal-overlay" id="invoiceScanModal">
         <div class="modal-card modal-card-invoice-scan">
             <!-- Header Modal -->
@@ -1316,7 +1315,6 @@
                     <h3 class="invoice-scan-heading">
                         <i class="fa-solid fa-receipt" style="color: #2563eb;"></i> Quét Hóa Đơn & Bill AI
                     </h3>
-                    <span class="badge-ai-quickpick"><i class="fa-solid fa-bolt"></i> QuickPick Vision</span>
                 </div>
                 <button type="button" class="btn-close-modal" onclick="InvoiceScanner.closeModal()" title="Đóng">&times;</button>
             </div>

@@ -47,7 +47,7 @@ def generate_invoice_excel(invoice_data: dict) -> io.BytesIO:
 
     ws.merge_cells("A2:G2")
     sub_cell = ws["A2"]
-    sub_cell.value = "Hệ Thống Sổ Thu Chi Thông Minh - QuickPick Vision AI"
+    sub_cell.value = "Hệ Thống Sổ Thu Chi Thông Minh - AI Vision"
     sub_cell.font = font_sub
     sub_cell.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[2].height = 20

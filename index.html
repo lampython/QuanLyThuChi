@@ -34,7 +34,7 @@
     <script src="libs/supabase.min.js"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=1.8.6">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.7">
     
     
     <!-- Responsive Desktop + iOS Cupertino Mobile & Quick Voice Magic Styles -->
@@ -1256,6 +1256,41 @@
         .fluent-toast-popup.show {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
+        }
+
+        .fluent-toast-popup.has-action {
+            flex-direction: column;
+            gap: 3px;
+            padding: 10px 20px;
+            pointer-events: auto;
+            white-space: normal;
+        }
+
+        .fluent-toast-popup .toast-primary-line {
+            font-size: 13.5px;
+            font-weight: 400;
+            color: #f8fafc;
+            line-height: 1.35;
+        }
+
+        .fluent-toast-popup .toast-action-btn {
+            background: transparent;
+            border: none;
+            color: #60a5fa;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            padding: 3px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .fluent-toast-popup .toast-action-btn:hover,
+        .fluent-toast-popup .toast-action-btn:active {
+            background: rgba(96, 165, 250, 0.16);
+            color: #93c5fd;
         }
 
         /* ==================== 6. QUICK VOICE LISTENING BOTTOM SHEET ==================== */
@@ -2778,8 +2813,8 @@
             
             <div class="offline-voice-intro" style="padding: 10px 14px; background: #f8fafc; border-radius: 8px; margin: 12px 16px 0; font-size: 12px; color: #64748b; line-height: 1.4; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                 <span><i class="fa-solid fa-circle-info" style="color: #3b82f6;"></i> Ghi âm offline, bấm xử lý để nhập dữ liệu</span>
-                <span id="geminiVoiceStatusBadge" style="font-size: 11px; font-weight: 700; color: #7c3aed; cursor: pointer;" title="Cấu hình Gemini AI">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="geminiVoiceStatusText">Gemini AI</span>
+                <span id="geminiVoiceStatusBadge" style="font-size: 11px; font-weight: 700; color: #7c3aed; cursor: pointer;" title="Cài đặt API KEY">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="geminiVoiceStatusText">API KEY</span>
                 </span>
             </div>
 
@@ -3046,7 +3081,7 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 16: QUÉT HÓA ĐƠN & BILL AI (QUICKPICK VISION) ==================== -->
+    <!-- ==================== MODAL 16: QUÉT HÓA ĐƠN & BILL AI ==================== -->
     <div class="modal-overlay" id="invoiceScanModal">
         <div class="modal-card modal-card-invoice-scan">
             <!-- Header Modal -->
@@ -3055,7 +3090,6 @@
                     <h3 class="invoice-scan-heading">
                         <i class="fa-solid fa-receipt" style="color: #2563eb;"></i> Quét Hóa Đơn & Bill AI
                     </h3>
-                    <span class="badge-ai-quickpick"><i class="fa-solid fa-bolt"></i> QuickPick Vision</span>
                 </div>
                 <button type="button" class="btn-close-modal" onclick="InvoiceScanner.closeModal()" title="Đóng">&times;</button>
             </div>
@@ -3272,16 +3306,16 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.6) -->
-    <script src="js/utils.js?v=1.8.6"></script>
-    <script src="js/data.js?v=1.8.6"></script>
-    <script src="js/supabase-config.js?v=1.8.6"></script>
-    <script src="js/invoice-scanner.js?v=1.8.6"></script>
-    <script src="js/app.js?v=1.8.6"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.7) -->
+    <script src="js/utils.js?v=1.8.7"></script>
+    <script src="js/data.js?v=1.8.7"></script>
+    <script src="js/supabase-config.js?v=1.8.7"></script>
+    <script src="js/invoice-scanner.js?v=1.8.7"></script>
+    <script src="js/app.js?v=1.8.7"></script>
 
     <!-- PWA Offline-First Service Worker & Silent Auto-Update Engine -->
     <script>
-        window.CURRENT_APP_VERSION = '1.8.6';
+        window.CURRENT_APP_VERSION = '1.8.7';
 
         // Dọn query param tạm sau khi tự động reload cập nhật
         if (window.location.search && (window.location.search.includes('_upd=') || window.location.search.includes('force_update='))) {

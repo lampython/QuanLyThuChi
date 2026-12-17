@@ -4900,7 +4900,7 @@ button, input, select {
 
 
 /* =========================================================================
-   INVOICE & BILL SCANNER AI (QUICKPICK VISION) - STYLES v1.8.0
+   INVOICE & BILL SCANNER AI - STYLES
    ========================================================================= */
 
 .btn-tool-invoice-scan {
@@ -4949,17 +4949,6 @@ button, input, select {
     display: flex;
     align-items: center;
     gap: 8px;
-}
-
-.badge-ai-quickpick {
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
-    letter-spacing: 0.3px;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
 }
 
 .invoice-scan-body {

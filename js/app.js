@@ -2483,9 +2483,9 @@ Quy tắc:
         }
         if (geminiVoiceStatusBadge) {
             if (key) {
-                geminiVoiceStatusBadge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="color: #10b981;"></i> <span style="color: #059669;">Gemini AI: Bật</span>';
+                geminiVoiceStatusBadge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="color: #10b981;"></i> <span style="color: #059669;">API KEY: Bật</span>';
             } else {
-                geminiVoiceStatusBadge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="color: #8b5cf6;"></i> <span style="color: #7c3aed; text-decoration: underline;">Cài đặt Gemini AI</span>';
+                geminiVoiceStatusBadge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="color: #8b5cf6;"></i> <span style="color: #7c3aed; text-decoration: underline;">Cài API KEY</span>';
             }
         }
         if (btnRemoveGeminiKey) {
@@ -5130,23 +5130,67 @@ Quy tắc:
     updateDebtsSummaryUI();
 
     let toastHideTimer = null;
-    function showToast(msg, duration = 3500) {
+    function hideToastNow() {
         const toast = document.getElementById('toastPopup');
         if (!toast) return;
-        toast.textContent = msg;
+        if (toastHideTimer) clearTimeout(toastHideTimer);
+        toast.classList.remove('show', 'has-action');
+        toast.style.display = 'none';
+        toast.innerHTML = '';
+    }
+
+    function showToast(msg, duration = 3500, options = null) {
+        const toast = document.getElementById('toastPopup');
+        if (!toast) return;
+        if (toastHideTimer) clearTimeout(toastHideTimer);
+        toast.innerHTML = '';
+        toast.classList.remove('has-action');
+
+        if (options && options.actionText && typeof options.onAction === 'function') {
+            toast.classList.add('has-action');
+            const line1 = document.createElement('span');
+            line1.className = 'toast-primary-line';
+            line1.textContent = msg;
+
+            const actionBtn = document.createElement('button');
+            actionBtn.type = 'button';
+            actionBtn.className = 'toast-action-btn';
+            actionBtn.textContent = options.actionText;
+            actionBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideToastNow();
+                options.onAction();
+            });
+
+            toast.appendChild(line1);
+            toast.appendChild(actionBtn);
+        } else {
+            toast.textContent = msg;
+        }
+
         toast.classList.add('show');
         toast.style.display = 'flex';
-        if (toastHideTimer) clearTimeout(toastHideTimer);
         toastHideTimer = setTimeout(() => {
             toast.classList.remove('show');
             toastHideTimer = setTimeout(() => {
-                if (!toast.classList.contains('show')) toast.style.display = 'none';
+                if (!toast.classList.contains('show')) {
+                    toast.classList.remove('has-action');
+                    toast.style.display = 'none';
+                }
             }, 240);
         }, duration);
     }
 
+    function showMissingApiKeyToast(duration = 6500) {
+        showToast('Chưa có API Key', duration, {
+            actionText: 'Cài ngay',
+            onAction: () => openGeminiConfigModal()
+        });
+    }
+
     // Expose chuẩn toàn bộ API cần thiết cho QuickVoiceController, InvoiceScanner và các nút điều hướng
     window.showToast = showToast;
+    window.showMissingApiKeyToast = showMissingApiKeyToast;
     window.showCustomConfirm = showCustomConfirm;
     window.showCustomPrompt = showCustomPrompt;
     window.saveTransactionUniversal = saveTransactionUniversal;

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Máy chủ Sổ Thu Chi Thông Minh v1.8.0
-Tích hợp API Quét Hóa Đơn / Bill AI (QuickPick Vision)
+Máy chủ Sổ Thu Chi Thông Minh v1.8.7
+Tích hợp API Quét Hóa Đơn / Bill AI
 Hỗ trợ Static File PWA Offline-First & REST API Quét Hóa Đơn
 """
 
@@ -62,7 +62,7 @@ def api_status():
         "success": True,
         "name": "SmartFinance Pro",
         "version": "1.8.1",
-        "ocr_engine": "QuickPick Vision AI + Fast-Track PDF Parser",
+        "ocr_engine": "AI Vision + Fast-Track PDF Parser",
         "has_gemini_key": has_key,
         "port": PORT
     })
@@ -222,7 +222,7 @@ def api_export_invoice_excel():
 if __name__ == '__main__':
     os.chdir(DIRECTORY)
     print(f"=================================================================")
-    print(f"  SỔ THU CHI THÔNG MINH v1.8.0 - QUICKPICK VISION AI READY")
+    print(f"  SỔ THU CHI THÔNG MINH - AI VISION READY")
     print(f"  May chu dang chay tai: http://127.0.0.1:{PORT}")
     print(f"=================================================================")
     app.run(host="127.0.0.1", port=PORT, debug=False, threaded=True)

@@ -1,9 +1,11 @@
 {
-  "version": "1.8.6",
-  "build": 186,
+  "version": "1.8.7",
+  "build": 187,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-17T10:25:00+07:00",
+  "updatedAt": "2026-12-17T11:10:00+07:00",
   "features": [
+    "Thông báo thiếu API Key 2 dòng gọn (Chưa có API Key + nút Cài ngay màu xanh mở thẳng hộp nhập Key)",
+    "Gỡ bỏ toàn bộ nhãn QuickPick thừa trên giao diện Quét Hóa Đơn & Bill AI",
     "Thiết kế lại menu tài khoản gọn chuyên nghiệp (Share, Logs, Alert tự set nhiều giờ, API KEY, Record Draft, Excel, Backup/Restore, Install App)",
     "Cấp quyền thông minh 1 lần cho Alert (Thông báo & chuông), Micro (Ghi âm) và Camera/Ảnh (Quét bill) — cấp rồi thì bỏ qua",
     "Làm gọn toàn bộ tooltip theo chuẩn UI chuyên nghiệp (ngắn gọn 2-4 từ + tooltip dark pill chống tràn khung)",

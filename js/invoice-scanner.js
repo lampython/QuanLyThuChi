@@ -1,6 +1,6 @@
 // =========================================================================
-// MODULE: INVOICE SCANNER (QUÉP HÓA ĐƠN & BILL AI CHUYÊN SÂU)
-// Thừa kế và tích hợp công nghệ QuickPick Vision AI thế hệ mới
+// MODULE: INVOICE SCANNER (QUÉT HÓA ĐƠN & BILL AI CHUYÊN SÂU)
+// Công nghệ bóc tách hóa đơn thông minh bằng AI Vision
 // Hỗ trợ Ảnh, PDF đa trang, Clipboard Ctrl+V, Split-View Zoom/Pan & Math Audit
 // =========================================================================
 
@@ -316,7 +316,17 @@ const InvoiceScanner = {
         } catch (err) {
             this.hideLoading();
             this.showEmptyDropZone();
-            if (typeof window.showToast === 'function') {
+            const isMissingKey = err && (err.code === 'NO_GEMINI_API_KEY' || String(err.message || '').includes('API Key'));
+            if (isMissingKey) {
+                if (typeof window.showMissingApiKeyToast === 'function') {
+                    window.showMissingApiKeyToast(6500);
+                } else if (typeof window.showToast === 'function') {
+                    window.showToast('Chưa có API Key', 6500, {
+                        actionText: 'Cài ngay',
+                        onAction: () => window.openGeminiConfigModal?.()
+                    });
+                }
+            } else if (typeof window.showToast === 'function') {
                 window.showToast(`❌ Lỗi quét hóa đơn: ${err.message}`, 4500);
             } else {
                 console.error('Lỗi quét hóa đơn:', err.message);
@@ -371,7 +381,9 @@ const InvoiceScanner = {
     async fallbackClientSideScan(file, filename, rotation = 0) {
         const apiKey = this.getGeminiApiKey();
         if (!apiKey) {
-            throw new Error('Chưa cấu hình Google Gemini API Key! Vui lòng vào Cài Đặt -> Cấu hình Gemini AI để nhập khóa API miễn phí.');
+            const err = new Error('Chưa có API Key');
+            err.code = 'NO_GEMINI_API_KEY';
+            throw err;
         }
 
         this.showLoading('Đang gửi trực tiếp sang Gemini AI Vision...');

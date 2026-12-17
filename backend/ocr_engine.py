@@ -2,7 +2,6 @@
 """
 Module xử lý OCR và nhận diện thông tin hóa đơn, bill tính tiền, phiếu thu chi
 bằng Google Gemini Vision AI kết hợp Fast-Track PDF Parser.
-Thừa kế và nâng cấp từ nền tảng bóc tách hóa đơn QuickPick.
 """
 
 import os

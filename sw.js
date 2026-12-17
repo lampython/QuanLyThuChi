@@ -1,17 +1,17 @@
-// Sổ Thu Chi - Service Worker v1.8.6 (Silent Network-First Auto-Update Architecture)
-const CACHE_NAME = 'sothuchi-offline-v1.8.6';
+// Sổ Thu Chi - Service Worker v1.8.7 (Silent Network-First Auto-Update Architecture)
+const CACHE_NAME = 'sothuchi-offline-v1.8.7';
 
 const OFFLINE_URLS = [
     '/',
     '/index.html',
     '/manifest.json',
     '/favicon.ico',
-    '/css/styles.css?v=1.8.6',
-    '/js/utils.js?v=1.8.6',
-    '/js/data.js?v=1.8.6',
-    '/js/supabase-config.js?v=1.8.6',
-    '/js/invoice-scanner.js?v=1.8.6',
-    '/js/app.js?v=1.8.6',
+    '/css/styles.css?v=1.8.7',
+    '/js/utils.js?v=1.8.7',
+    '/js/data.js?v=1.8.7',
+    '/js/supabase-config.js?v=1.8.7',
+    '/js/invoice-scanner.js?v=1.8.7',
+    '/js/app.js?v=1.8.7',
     '/libs/fontawesome.min.css',
     '/libs/chart.min.js',
     '/libs/exceljs.min.js',

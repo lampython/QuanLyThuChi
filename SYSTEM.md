@@ -1,4 +1,4 @@
-# SYSTEM — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
+# SYSTEM — Sổ Thu Chi Thông Minh
 
 > Bổ sung ngày 16/12/2026 trong đợt xử lý cột “Việc xử lý tiếp” của sổ rà soát dự án. Nguồn đối soát: PROGRESS.md/README.md hiện có, danh sách thư mục gốc, sổ Excel rà soát 15/12/2026 và báo cáo Pha 1/Pha 2 ngày 15/12/2026. File này chỉ ghi nhận hiện trạng đã kiểm chứng, không suy đoán tính năng chưa có bằng chứng.
 

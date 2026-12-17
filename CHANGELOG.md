@@ -1,4 +1,8 @@
-# CHANGELOG — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
+# CHANGELOG — Sổ Thu Chi Thông Minh
+
+## 2026-12-17 (v1.8.7)
+- Nâng cấp thông báo thiếu API Key khi quét hóa đơn thành toast 2 dòng gọn gàng (`Chưa có API Key` + nút `Cài ngay` màu xanh nhỏ hơn bấm mở thẳng hộp nhập `API KEY`).
+- Gỡ bỏ toàn bộ nhãn/chú thích `QuickPick` thừa trên giao diện Quét Hóa Đơn & Bill AI và mã nguồn.
 
 ## 2026-12-17 (v1.8.6)
 - Tái cấu trúc Menu Tài khoản gọn đẹp, không thanh cuộn: `Share`, `Logs` (chỉ hiện khi đăng nhập), `Alert` (tự cài nhiều khung giờ nhắc chuông), `API KEY`, `Record Draft`, hàng đôi `Excel | Dán Note` (trên Mobile), hàng đôi `Backup | Restore`, `Install App`.
