@@ -566,7 +566,7 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
                     <span class="item-amount-label">${Utils.formatCurrency(it.total_line_amount || it.amount || 0)}</span>
                 </td>
                 <td style="text-align: center; width: 40px;">
-                    <button type="button" class="btn-del-inv-row" onclick="InvoiceScanner.deleteItemRow(${idx})" title="Xóa dòng này">
+                    <button type="button" class="btn-del-inv-row" onclick="InvoiceScanner.deleteItemRow(${idx})" title="Xóa dòng">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </td>

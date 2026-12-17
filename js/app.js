@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (userDisplayName) userDisplayName.textContent = displayName;
             if (userDisplayNameMenu) userDisplayNameMenu.textContent = displayName;
-            if (btnSettingsToggle) btnSettingsToggle.title = `Tài khoản: ${displayName} (${user.email || ''}) - Nhấp để xem menu quản lý`;
+            if (btnSettingsToggle) btnSettingsToggle.title = displayName ? `Tài khoản: ${displayName}` : 'Tài khoản';
 
             if (avatarUrl) {
                 if (headerAvatarImg) {
@@ -215,7 +215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             State.onlineMode = false;
             if (userDisplayName) userDisplayName.textContent = 'Đăng Nhập';
-            if (btnSettingsToggle) btnSettingsToggle.title = 'Chưa đăng nhập (Chế độ nháp) - Nhấp để đăng nhập / đăng ký';
+            if (btnSettingsToggle) btnSettingsToggle.title = 'Tài khoản';
             if (guestMenuHeader) guestMenuHeader.style.display = 'flex';
             if (loggedMenuHeader) loggedMenuHeader.style.display = 'none';
             if (btnOpenAuthModal) btnOpenAuthModal.style.display = 'flex';
@@ -1076,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td class="col-desc">
                         <div class="tx-desc-cell">
                             <span>${safeNote}</span>
-                            ${hasSubItems ? `<button type="button" class="badge-has-subitems" data-id="${t.id}" title="Bấm để xem danh sách món con"><i class="fa-solid fa-receipt"></i> <span>${subItemsCount} món</span> <i class="fa-solid fa-chevron-down"></i></button>` : ''}
+                            ${hasSubItems ? `<button type="button" class="badge-has-subitems" data-id="${t.id}" title="Xem chi tiết"><i class="fa-solid fa-receipt"></i> <span>${subItemsCount} món</span> <i class="fa-solid fa-chevron-down"></i></button>` : ''}
                         </div>
                         <div class="tx-mobile-meta">
                             <span class="meta-cat">${cat.emoji} ${safeCatName}</span>
@@ -1113,10 +1113,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </td>
                     <td class="col-actions" style="text-align: center;">
                         <div class="row-actions-group">
-                            <button class="btn-icon-table btn-edit-table" data-id="${t.id}" title="Sửa giao dịch">
+                            <button class="btn-icon-table btn-edit-table" data-id="${t.id}" title="Sửa">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
-                            <button class="btn-icon-table btn-del-table" data-id="${t.id}" title="Xóa giao dịch">
+                            <button class="btn-icon-table btn-del-table" data-id="${t.id}" title="Xóa">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
@@ -1483,7 +1483,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <select class="sub-item-cat-select" data-index="${idx}">
                         ${availableCats.map(c => `<option value="${c.id}" ${c.id === item.categoryId ? 'selected' : ''}>${c.emoji} ${c.name}</option>`).join('')}
                     </select>
-                    <button type="button" class="btn-del-sub-row" data-index="${idx}" title="Xóa món này">&times;</button>
+                    <button type="button" class="btn-del-sub-row" data-index="${idx}" title="Xóa">&times;</button>
                 </div>
             `;
         }).join('');
@@ -1793,7 +1793,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     } else {
         if (btnVoiceRecord) {
-            btnVoiceRecord.title = 'Trình duyệt không hỗ trợ Web Speech API trực tiếp';
+            btnVoiceRecord.title = 'Không hỗ trợ thu âm trực tiếp';
             btnVoiceRecord.addEventListener('click', async () => {
                 if (!navigator.onLine) {
                     if (isOfflineRecording) {
@@ -2120,10 +2120,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
 
                     <div class="offline-voice-actions-row" style="display: flex; gap: 8px; margin-top: 2px;">
-                        <button type="button" class="btn-memo-process-now" onclick="handleProcessMemo('${m.id}')" title="Xử lý ghi âm này vào Sổ">
+                        <button type="button" class="btn-memo-process-now" onclick="handleProcessMemo('${m.id}')" title="Nhập vào sổ">
                             <i class="fa-solid fa-bolt"></i> <span>Xử lý</span>
                         </button>
-                        <button type="button" class="btn-memo-delete" onclick="handleDeleteMemo('${m.id}')" title="Xóa bản ghi này">
+                        <button type="button" class="btn-memo-delete" onclick="handleDeleteMemo('${m.id}')" title="Xóa">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </div>
@@ -3566,11 +3566,11 @@ Quy tắc:
                         ${!isCustom ? '<span class="cat-item-badge-default">Mặc định</span>' : ''}
                     </div>
                     <div class="cat-item-actions">
-                        <button type="button" class="btn-cat-mini btn-cat-edit" data-id="${c.id}" title="Đổi tên danh mục">
+                        <button type="button" class="btn-cat-mini btn-cat-edit" data-id="${c.id}" title="Đổi tên">
                             <i class="fa-solid fa-pen"></i>
                         </button>
                         ${isCustom ? `
-                        <button type="button" class="btn-cat-mini btn-cat-del" data-id="${c.id}" title="Xóa danh mục">
+                        <button type="button" class="btn-cat-mini btn-cat-del" data-id="${c.id}" title="Xóa">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                         ` : ''}
@@ -4102,14 +4102,14 @@ Quy tắc:
             let subItemsHtml = '';
             if (it.sub_items && it.sub_items.length > 0) {
                 const subDetails = it.sub_items.map(s => `${s.name}: ${Utils.formatCurrency(s.amount)}`).join(' + ');
-                subItemsHtml = `<div class="batch-subitem-badge" title="${subDetails}"><i class="fa-solid fa-list-check"></i> ${it.sub_items.length} món con: ${subDetails}</div>`;
+                subItemsHtml = `<div class="batch-subitem-badge"><i class="fa-solid fa-list-check"></i> ${it.sub_items.length} món con: ${Utils.escapeHtml(subDetails)}</div>`;
             }
 
             // Debt tag html (Nhận diện đối tác công nợ)
             let debtTagHtml = '';
             if (it.debt_info && it.debt_info.isDebt) {
                 const actText = it.debt_info.action === 'borrow' ? 'Đi vay (Tôi nợ)' : (it.debt_info.action === 'repay' ? 'Trả nợ / Cấn trừ' : (it.debt_info.action === 'lend' ? 'Cho vay' : 'Thu nợ'));
-                debtTagHtml = `<div class="batch-debt-tag ${it.debt_info.action}" title="Tự động đồng bộ vào Sổ Công Nợ"><i class="fa-solid fa-handshake"></i> ${it.debt_info.contact}: ${actText}</div>`;
+                debtTagHtml = `<div class="batch-debt-tag ${it.debt_info.action}" title="Đồng bộ Công nợ"><i class="fa-solid fa-handshake"></i> ${Utils.escapeHtml(it.debt_info.contact)}: ${actText}</div>`;
             }
 
             // Categories options
@@ -4123,7 +4123,7 @@ Quy tắc:
             row.innerHTML = `
                 <td style="padding: 8px 6px; text-align: center; color: #94a3b8; font-weight: 700;">${index + 1}</td>
                 <td style="padding: 8px 6px; text-align: center;">
-                    <button type="button" class="batch-type-pill ${it.type}" data-index="${index}" title="Chạm để đổi Thu/Chi">
+                    <button type="button" class="batch-type-pill ${it.type}" data-index="${index}" title="Đổi Thu/Chi">
                         ${it.type === 'income' ? '+ Thu' : '- Chi'}
                     </button>
                 </td>
@@ -4136,12 +4136,12 @@ Quy tắc:
                     </select>
                 </td>
                 <td style="padding: 8px 6px;">
-                    <input type="text" class="batch-note-input" data-index="${index}" value="${it.note || ''}" style="width: 100%; padding: 4px 6px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px;" />
+                    <input type="text" class="batch-note-input" data-index="${index}" value="${Utils.escapeHtml(it.note || '')}" style="width: 100%; padding: 4px 6px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px;" />
                     ${debtTagHtml}
                     ${subItemsHtml}
                 </td>
                 <td style="padding: 8px 6px; text-align: center;">
-                    <button type="button" class="btn-delete-batch-row" data-index="${index}" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 4px 6px; border-radius: 4px;" title="Xóa dòng này">
+                    <button type="button" class="btn-delete-batch-row" data-index="${index}" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 4px 6px; border-radius: 4px;" title="Xóa dòng">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </td>
@@ -4654,17 +4654,17 @@ Quy tắc:
 
                     <div style="display: flex; gap: 5px; flex-wrap: wrap;">
                         ${!isSettled ? `
-                            <button type="button" class="btn-debt-action-mini btn-debt-repay" data-id="${debt.id}" title="Ghi nhận trả nợ hoặc cấn trừ tiền">
+                            <button type="button" class="btn-debt-action-mini btn-debt-repay" data-id="${debt.id}" title="Trả / Thu nợ">
                                 <i class="fa-solid fa-money-bill-wave"></i> ${isBorrow ? 'Trả nợ / Cấn trừ' : 'Thu hồi nợ'}
                             </button>
-                            <button type="button" class="btn-debt-action-mini btn-debt-more" data-id="${debt.id}" title="Ghi nhận mượn thêm hoặc cho vay thêm">
+                            <button type="button" class="btn-debt-action-mini btn-debt-more" data-id="${debt.id}" title="Thêm khoản nợ">
                                 <i class="fa-solid fa-plus"></i> ${isBorrow ? 'Mượn thêm' : 'Cho vay thêm'}
                             </button>
-                            <button type="button" class="btn-debt-action-mini btn-debt-settle" data-id="${debt.id}" title="Chốt hoàn tất xong nợ">
+                            <button type="button" class="btn-debt-action-mini btn-debt-settle" data-id="${debt.id}" title="Tất toán">
                                 <i class="fa-solid fa-check"></i> Tất toán
                             </button>
                         ` : ''}
-                        <button type="button" class="btn-debt-action-mini btn-debt-delete" data-id="${debt.id}" title="Xóa khoản nợ này">
+                        <button type="button" class="btn-debt-action-mini btn-debt-delete" data-id="${debt.id}" title="Xóa">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>

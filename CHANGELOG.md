@@ -1,5 +1,8 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
 
+## 2026-12-17 (v1.8.5)
+- Làm gọn toàn bộ tooltip (`title` / `data-tooltip`) thành nhãn ngắn gọn 2–4 từ, bỏ thuật ngữ nội bộ và trang bị custom pill tooltip tự căn mép màn hình trên Desktop.
+
 ## 2026-12-17 (v1.8.4)
 - Tắt hoàn toàn banner/dòng hiển thị phiên bản ra giao diện ngoài (`#updateAppBanner`, tiêu đề trang, menu).
 - Chuyển sang cơ chế tự động cập nhật ngầm khi tải/tải lại trang (`sw.js` Network-First `no-cache` cho HTML/JS/CSS + `updateViaCache: 'none'` + `silentAutoUpdateOnLoad` kiểm tra `version.json` và tự làm mới sạch URL).

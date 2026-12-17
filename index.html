@@ -34,7 +34,7 @@
     <script src="libs/supabase.min.js"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=1.8.4">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.5">
     
     
     <!-- Responsive Desktop + iOS Cupertino Mobile & Quick Voice Magic Styles -->
@@ -1335,6 +1335,32 @@
             -webkit-text-security: disc;
             text-security: disc;
         }
+
+        .app-smart-tooltip {
+            position: fixed;
+            z-index: 99999;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.3;
+            padding: 5px 9px;
+            border-radius: 7px;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+            pointer-events: none;
+            white-space: nowrap;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transform: translateY(3px);
+            transition: opacity 0.14s ease, transform 0.14s ease;
+        }
+
+        .app-smart-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
     </style>
 
 </head>
@@ -1354,7 +1380,7 @@
                 </div>
 
                 <div class="header-workspace-select-wrap" id="headerWsSelectWrap">
-                    <button type="button" class="ios-ws-btn" id="btnWsSelectorToggle" title="Đổi sổ thu chi">
+                    <button type="button" class="ios-ws-btn" id="btnWsSelectorToggle" title="Đổi sổ">
                         <span id="currentWsIcon">📁</span>
                         <span id="currentWsName">Home</span>
                         <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: #64748b; flex-shrink: 0;"></i>
@@ -1385,25 +1411,25 @@
                 </div>
 
                 <!-- 1.2 Nút tiện ích nhanh chỉ hiện trên Web Desktop (>768px) -->
-                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenReports')?.click()" title="Báo cáo & Biểu đồ phân tích">
+                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenReports')?.click()" title="Báo cáo">
                     <i class="fa-solid fa-chart-column" style="color: #2563eb;"></i> <span>Báo Cáo</span>
                 </button>
-                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenBatchNotes')?.click()" title="Dán ghi chú hàng loạt từ Zalo, Keep, Notes">
+                <button type="button" class="desktop-only-tool" onclick="document.getElementById('btnOpenBatchNotes')?.click()" title="Dán ghi chú">
                     <i class="fa-solid fa-paste" style="color: #6366f1;"></i> <span>Dán Note</span>
                 </button>
-                <button type="button" class="desktop-only-tool tool-excel" onclick="document.getElementById('btnExportCsv')?.click()" title="Xuất sổ thu chi ra file Excel (.xlsx)">
+                <button type="button" class="desktop-only-tool tool-excel" onclick="document.getElementById('btnExportCsv')?.click()" title="Xuất Excel">
                     <i class="fa-solid fa-file-excel"></i> <span>Xuất Excel</span>
                 </button>
 
                 <!-- 2. Nút Ghi Âm Ngoại Tuyến 1 Chạm (Hiển thị trên cả Desktop & Mobile) -->
-                <button type="button" class="ios-header-icon-btn btn-voice-offline" id="btnHeaderOfflineRecord" title="Ghi âm ngoại tuyến 1 chạm (hoặc bấm số đếm để mở Sổ tạm)">
+                <button type="button" class="ios-header-icon-btn btn-voice-offline" id="btnHeaderOfflineRecord" title="Ghi âm offline">
                     <i class="fa-solid fa-microphone" id="headerOfflineMicIcon"></i>
                     <span class="offline-memos-badge" id="offlineMemosBadgeCount" style="display: none;">0</span>
                 </button>
 
                 <!-- 3. Chuông Thông Báo -->
                 <div class="notification-bell-wrap" id="notifBellWrap">
-                    <button type="button" class="ios-header-icon-btn" id="btnNotifBell" title="Thông báo lời mời">
+                    <button type="button" class="ios-header-icon-btn" id="btnNotifBell" title="Thông báo">
                         <i class="fa-regular fa-bell"></i>
                         <span class="notif-badge" id="notifBadge" style="display: none;">0</span>
                     </button>
@@ -1428,7 +1454,7 @@
 
                 <!-- 4. User Profile & Settings Toggle -->
                 <div class="user-profile-pill-wrap" id="userProfilePillWrap">
-                    <button type="button" class="ios-header-icon-btn ios-avatar-btn" id="btnSettingsToggle" title="Tài khoản / Quản lý">
+                    <button type="button" class="ios-header-icon-btn ios-avatar-btn" id="btnSettingsToggle" title="Tài khoản">
                         <img src="" alt="Avatar" class="header-user-img" id="headerAvatarImg" style="display: none; width: 100%; height: 100%; border-radius: 50%;">
                         <i class="fa-solid fa-user" id="headerDefaultUserIcon"></i>
                     </button>
@@ -1596,7 +1622,7 @@
             <section class="ios-balance-card">
                 <div class="ios-balance-top">
                     <span class="ios-balance-label">Số Dư Hiện Tại</span>
-                    <span class="ios-opening-tag" id="mobileOpeningBalanceTag" title="Bấm để sửa Số dư đầu kỳ">
+                    <span class="ios-opening-tag" id="mobileOpeningBalanceTag" title="Sửa số dư đầu kỳ">
                         Đầu kỳ: <span id="subOpeningBalance">0 đ</span> <i class="fa-solid fa-pen" style="font-size: 8.5px;"></i>
                     </span>
                 </div>
@@ -1628,7 +1654,7 @@
                 </div>
 
                 <!-- Thanh tóm tắt Công Nợ mini -->
-                <div class="ios-debt-summary-strip" id="mobileDebtQuickStrip" title="Chạm để mở Sổ Quản Lý Công Nợ">
+                <div class="ios-debt-summary-strip" id="mobileDebtQuickStrip" title="Mở sổ công nợ">
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <i class="fa-solid fa-handshake"></i>
                         <span>Sổ Công Nợ: <b id="mobileDebtBalanceVal">0 ₫</b></span>
@@ -1649,7 +1675,7 @@
                 </div>
                 <div class="ios-quick-actions-bar">
                     <!-- Nút 1: HERO - Nói Thu Chi 1 Chạm -->
-                    <button type="button" class="ios-action-btn btn-hero-voice" id="btnQuickVoiceAction" onclick="QuickVoiceController.openVoiceSheet()" title="Bấm 1 chạm để nói thu chi bằng tiếng Việt">
+                    <button type="button" class="ios-action-btn btn-hero-voice" id="btnQuickVoiceAction" onclick="QuickVoiceController.openVoiceSheet()" title="Nhập bằng giọng nói">
                         <div class="ios-action-icon">
                             <i class="fa-solid fa-microphone-lines"></i>
                         </div>
@@ -1657,7 +1683,7 @@
                     </button>
 
                     <!-- Nút 2: Thêm Thu (Không đặt onclick trùng lặp vì app.js đã gắn addEventListener) -->
-                    <button type="button" class="ios-action-btn btn-income" id="openIncomeModalBtn" title="Thêm khoản thu nhập (+)">
+                    <button type="button" class="ios-action-btn btn-income" id="openIncomeModalBtn" title="Thêm khoản thu">
                         <div class="ios-action-icon">
                             <i class="fa-solid fa-plus"></i>
                         </div>
@@ -1665,7 +1691,7 @@
                     </button>
 
                     <!-- Nút 3: Thêm Chi (Không đặt onclick trùng lặp vì app.js đã gắn addEventListener) -->
-                    <button type="button" class="ios-action-btn btn-expense" id="openExpenseModalBtn" title="Thêm khoản chi tiêu (-)">
+                    <button type="button" class="ios-action-btn btn-expense" id="openExpenseModalBtn" title="Thêm khoản chi">
                         <div class="ios-action-icon">
                             <i class="fa-solid fa-minus"></i>
                         </div>
@@ -1673,7 +1699,7 @@
                     </button>
 
                     <!-- Nút 4: Quét Hóa Đơn AI -->
-                    <button type="button" class="ios-action-btn btn-scan" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn / bill tính tiền bằng QuickPick Vision AI">
+                    <button type="button" class="ios-action-btn btn-scan" id="btnTableOpenInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn">
                         <div class="ios-action-icon">
                             <i class="fa-solid fa-receipt"></i>
                         </div>
@@ -1681,7 +1707,7 @@
                     </button>
 
                     <!-- Nút 5: Sổ Công Nợ -->
-                    <button type="button" class="ios-action-btn btn-debt" id="btnTableOpenDebts" title="Mở Sổ Quản Lý Công Nợ & Vay Mượn">
+                    <button type="button" class="ios-action-btn btn-debt" id="btnTableOpenDebts" title="Sổ công nợ">
                         <div class="ios-action-icon">
                             <i class="fa-solid fa-handshake"></i>
                         </div>
@@ -1777,13 +1803,13 @@
         <!-- ==================== 5. BOTTOM NAVIGATION BAR 5 NÚT CHUẨN IOS ==================== -->
         <nav class="ios-bottom-tabbar" id="mobileBottomNav">
             <!-- Tab 1: Thu Chi -->
-            <button type="button" class="ios-tab-item active" id="btnNavHome" title="Sổ Thu Chi">
+            <button type="button" class="ios-tab-item active" id="btnNavHome" title="Thu chi">
                 <div class="ios-tab-icon"><i class="fa-solid fa-wallet"></i></div>
                 <span class="ios-tab-label">Thu Chi</span>
             </button>
 
             <!-- Tab 2: Công Nợ -->
-            <button type="button" class="ios-tab-item" id="btnNavDebts" title="Sổ Quản Lý Công Nợ">
+            <button type="button" class="ios-tab-item" id="btnNavDebts" title="Công nợ">
                 <div class="ios-tab-icon">
                     <i class="fa-solid fa-handshake"></i>
                     <span class="mobile-nav-badge" id="bottomNavDebtsBadge" style="display: none;">0</span>
@@ -1793,20 +1819,20 @@
 
             <!-- Tab 3: NÚT TRÒN GHI ÂM TIẾNG VIỆT CHÍNH GIỮA (MAGIC VOICE BUTTON) -->
             <div class="ios-tab-center-voice">
-                <button type="button" class="ios-center-voice-circle" id="btnNavQuickVoice" onclick="QuickVoiceController.openVoiceSheet()" title="Chạm để nói thu chi bằng tiếng Việt">
+                <button type="button" class="ios-center-voice-circle" id="btnNavQuickVoice" onclick="QuickVoiceController.openVoiceSheet()" title="Nhập bằng giọng nói">
                     <i class="fa-solid fa-microphone"></i>
                 </button>
                 <span class="ios-tab-label" style="font-size: 9.5px; color: #6d28d9; font-weight: 800; margin-top: 2px;">Nói</span>
             </div>
 
             <!-- Tab 4: Quét Bill -->
-            <button type="button" class="ios-tab-item" id="btnNavInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét Hóa Đơn AI QuickPick">
+            <button type="button" class="ios-tab-item" id="btnNavInvoiceScan" onclick="InvoiceScanner.openModal()" title="Quét hóa đơn">
                 <div class="ios-tab-icon"><i class="fa-solid fa-receipt"></i></div>
                 <span class="ios-tab-label">Quét Bill</span>
             </button>
 
             <!-- Tab 5: Báo Cáo -->
-            <button type="button" class="ios-tab-item" id="btnNavReports" title="Báo cáo & Phân tích biểu đồ">
+            <button type="button" class="ios-tab-item" id="btnNavReports" title="Báo cáo">
                 <div class="ios-tab-icon"><i class="fa-solid fa-chart-column"></i></div>
                 <span class="ios-tab-label">Báo Cáo</span>
             </button>
@@ -1875,7 +1901,7 @@
                     <button type="button" class="btn-voice-edit-form" onclick="QuickVoiceController.openInDetailedForm()">
                         <i class="fa-solid fa-pen-to-square"></i> Sửa Form
                     </button>
-                    <button type="button" class="btn-voice-cancel-retry" id="btnVoiceCancelRetry" onclick="QuickVoiceController.cancelAndRetry()" title="Hủy đếm ngược và nói lại">
+                    <button type="button" class="btn-voice-cancel-retry" id="btnVoiceCancelRetry" onclick="QuickVoiceController.cancelAndRetry()" title="Nói lại">
                         <i class="fa-solid fa-rotate-right"></i> Hủy
                     </button>
                 </div>
@@ -1899,7 +1925,7 @@
             <div class="modal-top">
                 <h3 class="modal-heading" id="modalTitle">Thêm Giao Dịch</h3>
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <button type="button" class="btn-delete-modal text-danger" id="btnDeleteTxModal" style="display: none; background: none; border: none; font-size: 15px; color: #ef4444; cursor: pointer; padding: 4px 6px; border-radius: 6px;" title="Xóa giao dịch">
+                    <button type="button" class="btn-delete-modal text-danger" id="btnDeleteTxModal" style="display: none; background: none; border: none; font-size: 15px; color: #ef4444; cursor: pointer; padding: 4px 6px; border-radius: 6px;" title="Xóa">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                     <button type="button" class="btn-close-modal" id="closeModalBtn" title="Đóng">&times;</button>
@@ -1915,11 +1941,11 @@
                         <div class="ai-nlp-header">
                             <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Nhập Nhanh:</span>
                             <div style="display: flex; gap: 6px;">
-                                <button type="button" class="btn-voice-record" id="btnScanBillQuickInModal" onclick="InvoiceScanner.triggerQuickScanForTxModal()" title="Chụp hoặc chọn ảnh hóa đơn/bill để AI tự điền toàn bộ giao dịch" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;">
+                                <button type="button" class="btn-voice-record" id="btnScanBillQuickInModal" onclick="InvoiceScanner.triggerQuickScanForTxModal()" title="Quét hóa đơn" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;">
                                     <i class="fa-solid fa-receipt"></i>
                                     <span>Quét bill</span>
                                 </button>
-                                <button type="button" class="btn-voice-record" id="btnVoiceRecord" title="Bấm để thu âm giọng nói">
+                                <button type="button" class="btn-voice-record" id="btnVoiceRecord" title="Thu âm">
                                     <i class="fa-solid fa-microphone" id="voiceMicIcon"></i>
                                     <span id="voiceMicText">Thu âm</span>
                                 </button>
@@ -1927,8 +1953,8 @@
                         </div>
                         <div class="ai-nlp-input-wrap">
                             <input type="text" id="aiSentenceInput" class="ai-sentence-field" placeholder="Ăn bún bò 45k" autocomplete="off">
-                            <button type="button" class="btn-ai-parse-apply" id="btnAiParseApply" title="Xem trước kết quả nhận diện">Áp dụng</button>
-                            <button type="submit" class="btn-ai-parse-save" id="btnSaveTxModal" title="Lưu giao dịch này vào Sổ"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
+                            <button type="button" class="btn-ai-parse-apply" id="btnAiParseApply" title="Phân tích câu">Áp dụng</button>
+                            <button type="submit" class="btn-ai-parse-save" id="btnSaveTxModal" title="Lưu giao dịch"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
                         </div>
                     </div>
 
@@ -1956,7 +1982,7 @@
                     <div class="form-item">
                         <div class="form-label-wrap" style="display: flex; justify-content: space-between; align-items: center;">
                             <label class="form-label" for="txCategory">Danh Mục <span class="text-danger">*</span></label>
-                            <button type="button" class="btn-cat-gear-only" id="btnOpenCatManager" title="Tùy chỉnh danh mục">
+                            <button type="button" class="btn-cat-gear-only" id="btnOpenCatManager" title="Quản lý danh mục">
                                 <i class="fa-solid fa-gear"></i>
                             </button>
                         </div>
@@ -1978,7 +2004,7 @@
 
                     <!-- Nút Chi Tiết Món Con Nổi Bật Dưới Ô Ghi Chú -->
                     <div class="sub-items-toggle-wrap">
-                        <button type="button" class="btn-sub-items-toggle" id="btnToggleSubItems" title="Mở danh sách chi tiết các món con trong hóa đơn">
+                        <button type="button" class="btn-sub-items-toggle" id="btnToggleSubItems" title="Chi tiết món">
                             <span class="btn-sub-toggle-left">
                                 <i class="fa-solid fa-receipt"></i>
                                 <span>Chi tiết</span>
@@ -1994,7 +2020,7 @@
                         <div class="sub-items-ai-box">
                             <div class="sub-ai-header">
                                 <span><i class="fa-solid fa-wand-magic-sparkles"></i> Nhập chi tiết</span>
-                                <button type="button" class="btn-sub-voice" id="btnSubVoiceRecord" title="Thu âm danh sách món">
+                                <button type="button" class="btn-sub-voice" id="btnSubVoiceRecord" title="Nói danh sách món">
                                     <i class="fa-solid fa-microphone"></i> <span id="subVoiceText">Nói</span>
                                 </button>
                             </div>
@@ -2017,7 +2043,7 @@
                             <div class="sub-items-total-info">
                                 <span class="sub-total-label">Tổng chi tiết:</span>
                                 <span class="sub-total-val" id="subItemsTotalVal">0 ₫</span>
-                                <button type="button" class="btn-sync-sub-amount" id="btnSyncAmountFromSubItems" title="Cập nhật số tiền bill theo tổng các món con">
+                                <button type="button" class="btn-sync-sub-amount" id="btnSyncAmountFromSubItems" title="Cập nhật tổng tiền">
                                     <i class="fa-solid fa-arrows-rotate"></i> Đồng bộ tiền
                                 </button>
                             </div>
@@ -2421,7 +2447,7 @@
             
             <div class="offline-voice-intro" style="padding: 10px 14px; background: #f8fafc; border-radius: 8px; margin: 12px 16px 0; font-size: 12px; color: #64748b; line-height: 1.4; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                 <span><i class="fa-solid fa-circle-info" style="color: #3b82f6;"></i> Ghi âm offline, bấm xử lý để nhập dữ liệu</span>
-                <span id="geminiVoiceStatusBadge" style="font-size: 11px; font-weight: 700; color: #7c3aed; cursor: pointer;" title="Bấm để cấu hình Gemini AI">
+                <span id="geminiVoiceStatusBadge" style="font-size: 11px; font-weight: 700; color: #7c3aed; cursor: pointer;" title="Cấu hình Gemini AI">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="geminiVoiceStatusText">Gemini AI</span>
                 </span>
             </div>
@@ -2779,7 +2805,7 @@
                                 <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.resetZoom()" title="Vừa khung nhìn">
                                     <i class="fa-solid fa-expand"></i>
                                 </button>
-                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.rescanWithRotation()" title="Quét lại theo góc xoay này" style="color: #60a5fa;">
+                                <button type="button" class="btn-viewer-tool" onclick="InvoiceScanner.rescanWithRotation()" title="Quét lại" style="color: #60a5fa;">
                                     <i class="fa-solid fa-arrows-rotate"></i>
                                 </button>
                             </div>
@@ -2793,7 +2819,7 @@
                              onmouseup="InvoiceScanner.handleMouseUp(event)"
                              onmouseleave="InvoiceScanner.handleMouseUp(event)"
                              ondblclick="InvoiceScanner.resetZoom()"
-                             title="Lăn chuột để phóng to/thu nhỏ • Giữ chuột kéo để di chuyển ảnh">
+                             title="Cuộn để zoom, kéo để di chuyển">
                             <div class="invoice-image-wrapper" id="scanImageWrapper">
                                 <img id="scanPreviewImg" src="" alt="Hóa đơn">
                             </div>
@@ -2888,7 +2914,7 @@
                     </button>
                 </div>
                 <div class="invoice-footer-right">
-                    <button type="button" class="btn-inv-action-secondary" onclick="InvoiceScanner.saveAsSeparateTransactions()" title="Tách mỗi món thành 1 giao dịch riêng trong Sổ">
+                    <button type="button" class="btn-inv-action-secondary" onclick="InvoiceScanner.saveAsSeparateTransactions()" title="Tách thành nhiều khoản">
                         <i class="fa-solid fa-arrows-split-up-and-left"></i> Tách Khoản Riêng
                     </button>
                     <button type="button" class="btn-inv-action-primary" id="btnSaveInvoiceToApp" onclick="InvoiceScanner.saveToSmartFinance()">
@@ -2915,16 +2941,16 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.4) -->
-    <script src="js/utils.js?v=1.8.4"></script>
-    <script src="js/data.js?v=1.8.4"></script>
-    <script src="js/supabase-config.js?v=1.8.4"></script>
-    <script src="js/invoice-scanner.js?v=1.8.4"></script>
-    <script src="js/app.js?v=1.8.4"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.5) -->
+    <script src="js/utils.js?v=1.8.5"></script>
+    <script src="js/data.js?v=1.8.5"></script>
+    <script src="js/supabase-config.js?v=1.8.5"></script>
+    <script src="js/invoice-scanner.js?v=1.8.5"></script>
+    <script src="js/app.js?v=1.8.5"></script>
 
     <!-- PWA Offline-First Service Worker & Silent Auto-Update Engine -->
     <script>
-        window.CURRENT_APP_VERSION = '1.8.4';
+        window.CURRENT_APP_VERSION = '1.8.5';
 
         // Dọn query param tạm sau khi tự động reload cập nhật
         if (window.location.search && (window.location.search.includes('_upd=') || window.location.search.includes('force_update='))) {
@@ -3418,6 +3444,77 @@
         window.addEventListener('DOMContentLoaded', () => {
             window.QuickVoiceController.init();
         });
+
+        // Sleek UI Tooltip Engine (Desktop hover only - thay thế tooltip mặc định cồng kềnh của trình duyệt)
+        (function initCompactSmartTooltips() {
+            if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+            const tip = document.createElement('div');
+            tip.id = 'appSmartTooltip';
+            tip.className = 'app-smart-tooltip';
+            tip.setAttribute('role', 'tooltip');
+            document.body.appendChild(tip);
+
+            let activeTarget = null;
+            let showTimer = null;
+
+            const hideTip = () => {
+                clearTimeout(showTimer);
+                activeTarget = null;
+                tip.classList.remove('visible');
+            };
+
+            const positionTip = (el) => {
+                const rect = el.getBoundingClientRect();
+                const tipRect = tip.getBoundingClientRect();
+                const pad = 8;
+                let left = rect.left + (rect.width - tipRect.width) / 2;
+                left = Math.max(pad, Math.min(left, window.innerWidth - tipRect.width - pad));
+                let top = rect.top - tipRect.height - 7;
+                if (top < pad) {
+                    top = rect.bottom + 7;
+                }
+                tip.style.left = `${Math.round(left)}px`;
+                tip.style.top = `${Math.round(top)}px`;
+            };
+
+            document.addEventListener('mouseover', (e) => {
+                const target = e.target?.closest?.('[title], [data-tooltip]');
+                if (!target) return;
+                if (target === activeTarget) return;
+
+                const nativeTitle = target.getAttribute('title');
+                if (nativeTitle) {
+                    target.setAttribute('data-tooltip', nativeTitle.trim());
+                    if (!target.getAttribute('aria-label')) target.setAttribute('aria-label', nativeTitle.trim());
+                    target.removeAttribute('title');
+                }
+
+                const text = (target.getAttribute('data-tooltip') || '').trim();
+                if (!text) return;
+
+                activeTarget = target;
+                clearTimeout(showTimer);
+                showTimer = setTimeout(() => {
+                    if (activeTarget !== target || !document.body.contains(target)) return;
+                    tip.textContent = text;
+                    tip.classList.remove('visible');
+                    positionTip(target);
+                    tip.classList.add('visible');
+                }, 180);
+            });
+
+            document.addEventListener('mouseout', (e) => {
+                if (!activeTarget) return;
+                const related = e.relatedTarget;
+                if (!related || !activeTarget.contains(related)) {
+                    hideTip();
+                }
+            });
+
+            ['pointerdown', 'click', 'scroll'].forEach(evt => {
+                document.addEventListener(evt, hideTip, { passive: true, capture: true });
+            });
+        })();
     </script>
 </body>
 </html>

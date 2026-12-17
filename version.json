@@ -1,9 +1,10 @@
 {
-  "version": "1.8.4",
-  "build": 184,
+  "version": "1.8.5",
+  "build": 185,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-17T09:15:00+07:00",
+  "updatedAt": "2026-12-17T09:40:00+07:00",
   "features": [
+    "Làm gọn toàn bộ tooltip theo chuẩn UI chuyên nghiệp (ngắn gọn 2-4 từ + tooltip dark pill chống tràn khung)",
     "Tự động cập nhật ngầm khi tải lại trang (không hiện banner, không cần bấm cập nhật)",
     "Chặn trình duyệt tự điền Email vào ô tìm kiếm gây ẩn giao dịch",
     "Khử triệt để lỗi trùng lặp giao dịch khi đồng bộ Offline/Cloud và sửa/xóa giao dịch đồng bộ tức thì"
