@@ -1,9 +1,10 @@
 {
-  "version": "1.8.9",
-  "build": 189,
+  "version": "1.9.0",
+  "build": 190,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-17T12:22:00+07:00",
+  "updatedAt": "2026-12-17T12:30:00+07:00",
   "features": [
+    "Tự động quét & chọn model Google Gemini ổn định theo tài khoản API Key (/v1beta/models + auto-fallback gemini-3.5-flash-lite / 3.6 / 3.8)",
     "Hiển thị phiên bản gọn trong Menu Tài khoản và Modal Đăng nhập/Đăng ký (.app-version-label)",
     "Camera chụp hóa đơn trực tiếp ngay trong app (#inAppCameraModal) chống Android kill/reload tab về màn hình chính",
     "Tự xóa siêu dữ liệu EXIF/vị trí khỏi mọi ảnh hóa đơn, yêu cầu xác nhận gửi AI và nén về 1600px JPEG",

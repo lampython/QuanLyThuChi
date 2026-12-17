@@ -1,5 +1,8 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh
 
+## 2026-12-17 (v1.9.0)
+- Tự động dò danh sách model khả dụng từ Google Gemini (`/v1beta/models`) theo đúng API Key của từng người dùng, ưu tiên các model ổn định mới nhất (`gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`...), tự lưu cache model chạy mượt và tự động nhảy model dự phòng hoặc model Google gợi ý khi gặp model ngừng hỗ trợ (`gemini-2.5-flash` cho user mới).
+
 ## 2026-12-17 (v1.8.9)
 - Bổ sung dòng hiển thị phiên bản phần mềm (`v1.8.9`, đồng bộ động theo `CURRENT_APP_VERSION`) vào bên trong Menu Tài khoản (`#settingsMenuPopup`) và chân Modal Đăng nhập/Đăng ký (`#authModal`) để kiểm tra nhanh phiên bản đang chạy mà vẫn giữ sạch giao diện ngoài.
 

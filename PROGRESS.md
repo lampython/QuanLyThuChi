@@ -1,6 +1,6 @@
 # PROGRESS — Sổ Thu Chi Thông Minh
 
-- **Cập nhật gần nhất**: 2026-12-17 (v1.8.9 — Deploy live `https://thuchivn.netlify.app`)
+- **Cập nhật gần nhất**: 2026-12-17 (v1.9.0 — Deploy live `https://thuchivn.netlify.app`)
 - **Ưu tiên trong sổ**: P2 - xác minh còn sống hay lưu trữ
 - **File neo hiện có**: README.md
 
@@ -13,6 +13,7 @@
 - [x] Thông báo thiếu API Key 2 dòng kèm nút thao tác nhanh `Cài ngay` & loại bỏ hoàn toàn nhãn `QuickPick` (`v1.8.7`).
 - [x] Sửa lỗi chụp ảnh mobile bị văng về màn hình chính: bổ sung Camera trực tiếp trong app (`#inAppCameraModal`), xóa EXIF/GPS & nén ảnh, xác nhận trước khi gửi AI, bổ sung `/privacy`, `/terms`, CSP/security headers & thông báo minh bạch (`v1.8.8`).
 - [x] Hiển thị số phiên bản (`v1.8.9`) trong Menu Tài khoản và hộp Đăng nhập/Đăng ký (`#authModal`) (`v1.8.9`).
+- [x] Nâng cấp bộ tự động dò & chuyển đổi model Gemini ổn định (`discoverGeminiModels` via `/v1beta/models` + tự nhảy sang `gemini-3.5-flash-lite` / `3.6` / `3.8`) cho cả Quét Hóa Đơn, Giọng nói và Python backend (`v1.9.0`).
 
 ## Đang thực hiện / Tiếp theo
 - [ ] Pha 1: đọc SYSTEM.md/README.md (nếu có), chốt dự án làm gì, đang dừng ở đâu, blocker hiện tại; xác minh còn sống hay chuyển lưu trữ.

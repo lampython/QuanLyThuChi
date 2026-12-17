@@ -714,19 +714,29 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
             }
         };
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody)
-        });
-
-        if (!response.ok) {
-            const errBody = await response.json().catch(() => ({}));
-            throw new Error(errBody.error?.message || `Lỗi Gemini API: HTTP ${response.status}`);
+        let resData;
+        if (typeof window.callGeminiGenerateContent === 'function') {
+            resData = await window.callGeminiGenerateContent(apiKey, requestBody);
+        } else {
+            const fallbackModels = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+            let lastErr = null;
+            for (const mdl of fallbackModels) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+                if (response.ok) {
+                    resData = await response.json();
+                    break;
+                }
+                const errBody = await response.json().catch(() => ({}));
+                lastErr = new Error(errBody.error?.message || `Lỗi Gemini API: HTTP ${response.status}`);
+            }
+            if (!resData) throw lastErr || new Error('Không thể kết nối Gemini API');
         }
 
-        const resData = await response.json();
         const rawJsonText = resData.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const cleanedJson = rawJsonText.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```$/, '').trim();
         const parsed = JSON.parse(cleanedJson);

@@ -726,12 +726,24 @@ def extract_invoice_with_gemini(pil_images, api_key=None, rotation=0, pdf_path=N
     client = genai.Client(api_key=api_key)
 
     models_to_try = [
-        "gemini-2.5-flash",
-        "gemini-1.5-flash",
-        "gemini-2.0-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
         "gemini-3.1-flash-lite",
-        "gemini-flash-latest"
+        "gemini-flash-latest",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash"
     ]
+    try:
+        discovered = []
+        for m in client.models.list():
+            m_id = str(getattr(m, "name", "")).replace("models/", "")
+            if m_id.startswith("gemini-") and any(x in m_id for x in ("flash-lite", "flash")) and not any(x in m_id for x in ("tts", "live", "image", "audio", "transcribe", "omni")):
+                if m_id not in models_to_try:
+                    discovered.append(m_id)
+        models_to_try.extend(discovered)
+    except Exception:
+        pass
 
     # 2. Thử Nòng 1 Hybrid Vector Text nếu là PDF có text
     pdf_text = ""
