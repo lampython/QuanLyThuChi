@@ -580,12 +580,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const lastSyncTs = parseInt(localStorage.getItem('sothuchi_last_sync_ts_' + targetWsId) || '0', 10);
 
-        // Nhận diện CHÍNH XÁC các giao dịch offline dựa vào mốc thời gian và trạng thái pending
+        // Nhận diện CHÍNH XÁC các giao dịch CHƯA đồng bộ (loại trừ synced để tránh lệch đồng hồ gây double)
         const pendingTxs = localVault.filter(t => 
-            t.sync_status === 'pending' || 
-            t._isOffline === true || 
-            (t.local_timestamp && t.local_timestamp > lastSyncTs) ||
-            (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+            t.sync_status !== 'synced' && (
+                t.sync_status === 'pending' || 
+                t._isOffline === true || 
+                (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+            )
         );
 
         if (pendingTxs.length === 0) return;
@@ -596,6 +597,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         let successCount = 0;
 
         for (const tx of pendingTxs) {
+            const oldTxId = tx.id;
+            const oldTs = tx.local_timestamp;
             try {
                 const insertPromise = SupabaseService.client
                     .from('transactions')
@@ -612,7 +615,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .select()
                     .single();
 
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
+                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
                 const { data, error } = await Promise.race([insertPromise, timeoutPromise]);
 
                 if (!error && data) {
@@ -623,16 +626,36 @@ document.addEventListener('DOMContentLoaded', async () => {
                     tx._isOffline = false;
                     tx.synced_at = Date.now();
 
-                    // Cập nhật State.transactions
-                    const idx = State.transactions.findIndex(t => t.id === tx.id || t.local_timestamp === tx.local_timestamp);
-                    if (idx >= 0) {
-                        State.transactions[idx] = { ...data, categoryId: data.category_id, sub_items: tx.sub_items || [], sync_status: 'synced' };
-                    }
+                    const syncedObj = { ...data, categoryId: data.category_id, sub_items: tx.sub_items || [], local_timestamp: oldTs, sync_status: 'synced', _isOffline: false };
+
+                    // Cập nhật State.transactions theo cả oldTxId, data.id và local_timestamp (chống trùng lặp)
+                    let replacedState = false;
+                    State.transactions = State.transactions.reduce((acc, t) => {
+                        if (t.id === oldTxId || t.id === data.id || (oldTs && t.local_timestamp === oldTs)) {
+                            if (!replacedState) {
+                                acc.push(syncedObj);
+                                replacedState = true;
+                            }
+                        } else {
+                            acc.push(t);
+                        }
+                        return acc;
+                    }, []);
+                    if (!replacedState) State.transactions.unshift(syncedObj);
                 }
             } catch (err) {
                 console.warn('[TimestampSync] Lỗi đẩy 1 giao dịch, vẫn giữ an toàn trên máy:', err.message);
             }
         }
+
+        // Khử trùng lặp trong localVault trước khi lưu lại
+        const seenVaultIds = new Set();
+        localVault = localVault.filter(t => {
+            if (!t || !t.id) return false;
+            if (seenVaultIds.has(t.id)) return false;
+            seenVaultIds.add(t.id);
+            return true;
+        });
 
         try {
             localStorage.setItem(cacheKey, JSON.stringify(localVault));
@@ -775,12 +798,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             localVault = JSON.parse(localStorage.getItem(cacheKey) || '[]');
         } catch (e) {}
 
-        // YẾU TỐ THỜI GIAN: Nhận diện các giao dịch offline chuẩn bị lên
+        // YẾU TỐ THỜI GIAN: Chỉ giữ các giao dịch thực sự chưa đồng bộ (tránh lệch giờ đẩy trùng)
         const pendingTxs = localVault.filter(t => 
-            t.sync_status === 'pending' || 
-            t._isOffline === true || 
-            (t.local_timestamp && t.local_timestamp > lastSyncTs) ||
-            (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+            t.sync_status !== 'synced' && (
+                t.sync_status === 'pending' || 
+                t._isOffline === true || 
+                (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+            )
         );
 
         const merged = [...pendingTxs];
@@ -873,22 +897,29 @@ document.addEventListener('DOMContentLoaded', async () => {
             const q = State.keyword.toLowerCase().trim();
             list = list.filter(t => 
                 (t.note || '').toLowerCase().includes(q) || 
-                (AppData.getCategoryById(t.categoryId)?.name || '').toLowerCase().includes(q)
+                (AppData.getCategoryById(t.categoryId || t.category_id, t.note, t.type)?.name || '').toLowerCase().includes(q)
             );
         }
 
         return list;
     }
 
+    function getActiveWorkspaceStorageId() {
+        if (State.onlineMode) {
+            return SupabaseService.currentWorkspace?.id || localStorage.getItem('smartfinance_active_ws_id') || 'default';
+        }
+        return 'default';
+    }
+
     function getCustomOpeningBalance() {
-        const currentWsId = (State.onlineMode && SupabaseService.currentWorkspace) ? SupabaseService.currentWorkspace.id : 'default';
+        const currentWsId = getActiveWorkspaceStorageId();
         const storageKey = `sothuchi_opening_balance_${currentWsId}`;
         const val = localStorage.getItem(storageKey);
         return val !== null && !isNaN(Number(val)) ? Number(val) : 0;
     }
 
     async function promptSetOpeningBalance() {
-        const currentWsId = (State.onlineMode && SupabaseService.currentWorkspace) ? SupabaseService.currentWorkspace.id : 'default';
+        const currentWsId = getActiveWorkspaceStorageId();
         const storageKey = `sothuchi_opening_balance_${currentWsId}`;
         const currentVal = getCustomOpeningBalance();
 
@@ -1004,7 +1035,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         emptyDataState.style.display = 'none';
-        const canEditOrDelete = (State.userRole === 'owner' || State.userRole === 'admin');
+        const canEditOrDelete = !State.onlineMode || (State.userRole === 'owner' || State.userRole === 'admin');
+        const yesterdayDateObj = new Date();
+        yesterdayDateObj.setDate(yesterdayDateObj.getDate() - 1);
+        const yesterdayDateStr = Utils.getLocalDateString(yesterdayDateObj);
 
         txTableBody.innerHTML = pageItems.map((t, index) => {
             const isInc = t.type === 'income';
@@ -1013,13 +1047,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             const typeClass = isInc ? 'type-income' : 'type-expense';
             const icon = isInc ? 'fa-arrow-down' : 'fa-arrow-up';
             const cat = AppData.getCategoryById(t.categoryId || t.category_id, t.note, t.type);
-            const isYesterday = (t.date || '').includes('2026-08-15');
+            const isYesterday = !!(t.date && Utils.getLocalDateString(t.date) === yesterdayDateStr);
             const timeIcon = isYesterday ? 'fa-regular fa-clock' : 'fa-regular fa-calendar';
             const friendlyTime = Utils.formatFriendlyDateTime(t.date);
             const shortTime = Utils.formatShortDateTime ? Utils.formatShortDateTime(t.date) : friendlyTime;
 
             const hasSubItems = t.sub_items && Array.isArray(t.sub_items) && t.sub_items.length > 0;
             const subItemsCount = hasSubItems ? t.sub_items.length : 0;
+            const safeNote = Utils.escapeHtml(t.note || 'Không có ghi chú');
+            const safeCatName = Utils.escapeHtml(cat.name || '');
 
             return `
                 <tr class="tx-card-row" data-id="${t.id}">
@@ -1039,11 +1075,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </td>
                     <td class="col-desc">
                         <div class="tx-desc-cell">
-                            <span>${t.note || 'Không có ghi chú'}</span>
+                            <span>${safeNote}</span>
                             ${hasSubItems ? `<button type="button" class="badge-has-subitems" data-id="${t.id}" title="Bấm để xem danh sách món con"><i class="fa-solid fa-receipt"></i> <span>${subItemsCount} món</span> <i class="fa-solid fa-chevron-down"></i></button>` : ''}
                         </div>
                         <div class="tx-mobile-meta">
-                            <span class="meta-cat">${cat.emoji} ${cat.name}</span>
+                            <span class="meta-cat">${cat.emoji} ${safeCatName}</span>
                             ${hasSubItems ? `<button type="button" class="badge-has-subitems mobile-sub-badge" data-id="${t.id}"><i class="fa-solid fa-receipt"></i> <span>${subItemsCount} món</span> <i class="fa-solid fa-chevron-down"></i></button>` : ''}
                         </div>
                         ${hasSubItems ? `
@@ -1054,8 +1090,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         <div class="subitem-view-row">
                                             <span class="subitem-view-name">
                                                 <span>${subCat.emoji}</span>
-                                                <span>${sub.name || 'Món con'}</span>
-                                                <span class="subitem-cat-tag">${subCat.name}</span>
+                                                <span>${Utils.escapeHtml(sub.name || 'Món con')}</span>
+                                                <span class="subitem-cat-tag">${Utils.escapeHtml(subCat.name || '')}</span>
                                             </span>
                                             <span class="subitem-view-amount ${isInc ? 'text-income' : 'text-expense'}">
                                                 ${sign}${Utils.formatCurrency(sub.amount)}
@@ -1069,7 +1105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td class="col-cat">
                         <div class="cat-tag-pill">
                             <span class="cat-emoji">${cat.emoji}</span>
-                            <span class="cat-name">${cat.name}</span>
+                            <span class="cat-name">${safeCatName}</span>
                         </div>
                     </td>
                     <td class="col-amount tx-amount-cell-bold ${isInc ? 'text-income' : 'text-expense'}">
@@ -1126,6 +1162,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelectorAll('.btn-del-table').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
+                if (State.onlineMode && State.userRole !== 'owner' && State.userRole !== 'admin') {
+                    showToast('⚠️ Chỉ Chủ sổ hoặc Quản trị mới có quyền xóa giao dịch');
+                    return;
+                }
                 const res = await showCustomConfirm({
                     title: 'Xóa Giao Dịch?',
                     message: 'Bạn có chắc chắn muốn xóa giao dịch này?',
@@ -1135,19 +1175,46 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
 
                 if (res && res.confirmed) {
-                    if (State.onlineMode) {
-                        await SupabaseService.deleteTransaction(btn.dataset.id, res.reason || '');
-                    } else {
-                        AppData.deleteTransaction(btn.dataset.id);
+                    try {
+                        await deleteTransactionUniversal(btn.dataset.id, res.reason || '');
+                        showToast('Đã xóa giao dịch!');
+                    } catch (err) {
+                        showToast('⚠️ ' + (err.message || 'Không thể xóa giao dịch'));
                     }
-                    showToast('Đã xóa giao dịch!');
-                    await loadTransactionsData();
                 }
             });
         });
     }
 
+    async function deleteTransactionUniversal(id, reason = '') {
+        if (!id) return;
+        const isOfflineId = typeof id === 'string' && id.startsWith('tx_offline_');
+
+        if (State.onlineMode && !isOfflineId && SupabaseService.client && SupabaseService.currentWorkspace) {
+            await SupabaseService.deleteTransaction(id, reason);
+        } else {
+            AppData.deleteTransaction(id);
+        }
+
+        State.transactions = State.transactions.filter(t => t.id !== id);
+        const wsId = SupabaseService.currentWorkspace?.id || localStorage.getItem('smartfinance_active_ws_id') || 'default_ws';
+        const cacheKey = 'sothuchi_cached_txs_' + wsId;
+        try {
+            let cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+            cached = cached.filter(t => t.id !== id);
+            localStorage.setItem(cacheKey, JSON.stringify(cached));
+
+            let pending = JSON.parse(localStorage.getItem('sothuchi_pending_sync_txs') || '[]');
+            pending = pending.filter(p => p?.tx?.id !== id);
+            localStorage.setItem('sothuchi_pending_sync_txs', JSON.stringify(pending));
+        } catch (e) {}
+
+        render();
+    }
+
     // ==================== MODAL THÊM / SỬA GIAO DỊCH ====================
+    let userPickedCategory = false;
+
     function populateCategoriesForType(type, selectedCatId = null) {
         const list = AppData.getCategoriesByType(type);
         let optionsHtml = list.map(c => 
@@ -1167,6 +1234,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     txCategory?.addEventListener('change', (e) => {
         if (e.target.value === '__add_new__') {
             openCatManagerModal(txType.value);
+        } else {
+            userPickedCategory = true;
         }
     });
 
@@ -1188,6 +1257,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function openModalForNew(type = 'income') {
+        userPickedCategory = false;
         txId.value = '';
         txAmount.value = '';
         txNote.value = '';
@@ -1227,6 +1297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tx = State.transactions.find(t => t.id === id);
         if (!tx) return;
 
+        userPickedCategory = false;
         txId.value = tx.id;
         txAmount.value = Number(tx.amount).toLocaleString('vi-VN');
         txNote.value = tx.note || '';
@@ -1276,14 +1347,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         if (res && res.confirmed) {
-            if (State.onlineMode) {
-                await SupabaseService.deleteTransaction(id, res.reason || '');
-            } else {
-                AppData.deleteTransaction(id);
+            try {
+                await deleteTransactionUniversal(id, res.reason || '');
+                showToast('Đã xóa giao dịch!');
+                closeModal();
+            } catch (err) {
+                showToast('⚠️ ' + (err.message || 'Không thể xóa giao dịch'));
             }
-            showToast('Đã xóa giao dịch!');
-            closeModal();
-            await loadTransactionsData();
         }
     });
 
@@ -1408,7 +1478,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             return `
                 <div class="sub-item-edit-row" data-index="${idx}">
-                    <input type="text" class="sub-item-name-input" placeholder="Tên món..." value="${item.name || ''}" data-index="${idx}">
+                    <input type="text" class="sub-item-name-input" placeholder="Tên món..." value="${Utils.escapeHtml(item.name || '')}" data-index="${idx}">
                     <input type="text" class="sub-item-amount-input" placeholder="Số tiền..." value="${amt > 0 ? amt.toLocaleString('vi-VN') : ''}" data-index="${idx}">
                     <select class="sub-item-cat-select" data-index="${idx}">
                         ${availableCats.map(c => `<option value="${c.id}" ${c.id === item.categoryId ? 'selected' : ''}>${c.emoji} ${c.name}</option>`).join('')}
@@ -2046,7 +2116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     <!-- Ô nhập / Sửa trực tiếp nội dung chi tiêu -->
                     <div class="offline-voice-input-row" style="display: flex; gap: 6px; align-items: center; margin-top: 2px;">
-                        <input type="text" id="memoInput_${m.id}" class="memo-inline-edit-input" value="${m.text || ''}" placeholder="✍️ Gõ/sửa nội dung (vd: cơm trưa 35k, xăng 50k)..." oninput="handleSaveMemoText('${m.id}', this.value)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; outline: none; background: #ffffff;">
+                        <input type="text" id="memoInput_${m.id}" class="memo-inline-edit-input" value="${Utils.escapeHtml(m.text || '')}" placeholder="✍️ Gõ/sửa nội dung (vd: cơm trưa 35k, xăng 50k)..." oninput="handleSaveMemoText('${m.id}', this.value)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; outline: none; background: #ffffff;">
                     </div>
 
                     <div class="offline-voice-actions-row" style="display: flex; gap: 8px; margin-top: 2px;">
@@ -2189,7 +2259,11 @@ Quy tắc:
         }
     };
 
+    const processingMemoIds = new Set();
     window.handleProcessMemo = async (memoId) => {
+        if (processingMemoIds.has(memoId)) return;
+        processingMemoIds.add(memoId);
+        try {
         const memos = await OfflineVoiceStorage.getAllMemos();
         const target = memos.find(m => m.id === memoId);
         if (!target) return;
@@ -2309,6 +2383,9 @@ Quy tắc:
             inputEl.style.borderColor = '#2563eb';
             inputEl.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.15)';
         }
+        } finally {
+            processingMemoIds.delete(memoId);
+        }
     };
 
     function openOfflineVoiceModal() {
@@ -2421,7 +2498,11 @@ Quy tắc:
         if (!geminiConfigModal) return;
         geminiConfigModal.classList.add('active');
         const key = localStorage.getItem('sothuchi_gemini_api_key') || '';
-        if (geminiApiKeyInput) geminiApiKeyInput.value = key;
+        if (geminiApiKeyInput) {
+            geminiApiKeyInput.value = key;
+            geminiApiKeyInput.classList.add('secret-masked');
+        }
+        if (geminiKeyEyeIcon) geminiKeyEyeIcon.className = 'fa-solid fa-eye';
         if (geminiTestStatusBox) {
             geminiTestStatusBox.style.display = 'none';
             geminiTestStatusBox.textContent = '';
@@ -2449,11 +2530,12 @@ Quy tắc:
 
     btnToggleGeminiKey?.addEventListener('click', () => {
         if (!geminiApiKeyInput) return;
-        if (geminiApiKeyInput.type === 'password') {
-            geminiApiKeyInput.type = 'text';
+        const isMasked = geminiApiKeyInput.classList.contains('secret-masked');
+        if (isMasked) {
+            geminiApiKeyInput.classList.remove('secret-masked');
             if (geminiKeyEyeIcon) geminiKeyEyeIcon.className = 'fa-solid fa-eye-slash';
         } else {
-            geminiApiKeyInput.type = 'password';
+            geminiApiKeyInput.classList.add('secret-masked');
             if (geminiKeyEyeIcon) geminiKeyEyeIcon.className = 'fa-solid fa-eye';
         }
     });
@@ -2594,11 +2676,37 @@ Quy tắc:
 
         try {
             if (id) {
-                if (State.onlineMode && SupabaseService.client && SupabaseService.currentWorkspace) {
-                    await SupabaseService.updateTransaction(id, { type, amount, note, date, category_id: categoryId, sub_items });
+                const isOfflineId = typeof id === 'string' && id.startsWith('tx_offline_');
+                let updatedTx = null;
+                if (State.onlineMode && !isOfflineId && SupabaseService.client && SupabaseService.currentWorkspace) {
+                    updatedTx = await SupabaseService.updateTransaction(id, { type, amount, note, date, category_id: categoryId, sub_items });
                 } else {
                     AppData.updateTransaction(id, { type, amount, note, date, categoryId, sub_items });
                 }
+
+                const idx = State.transactions.findIndex(t => t.id === id);
+                if (idx >= 0) {
+                    State.transactions[idx] = {
+                        ...State.transactions[idx],
+                        ...(updatedTx || {}),
+                        type,
+                        amount: Number(amount),
+                        note,
+                        date,
+                        categoryId,
+                        category_id: categoryId,
+                        sub_items
+                    };
+                }
+                const activeWsId = SupabaseService.currentWorkspace?.id || localStorage.getItem('smartfinance_active_ws_id') || 'default_ws';
+                const cacheKey = 'sothuchi_cached_txs_' + activeWsId;
+                try {
+                    let cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
+                    cached = cached.map(t => t.id === id ? { ...t, type, amount: Number(amount), note, date, categoryId, category_id: categoryId, sub_items } : t);
+                    localStorage.setItem(cacheKey, JSON.stringify(cached));
+                } catch (e) {}
+
+                render();
                 showToast('Đã cập nhật!');
             } else {
                 await saveTransactionUniversal({ type, amount, note, date, categoryId, category_id: categoryId, sub_items });
@@ -2944,30 +3052,58 @@ Quy tắc:
         document.getElementById('logsModal').classList.remove('active');
     });
 
+    const logsSearchInput = document.getElementById('logsSearchInput');
+
+    function renderAuditLogsTable(logs) {
+        const logsListTbody = document.getElementById('logsTableBody') || document.getElementById('logsListTbody');
+        if (!logsListTbody) return;
+        const q = (logsSearchInput?.value || '').trim().toLowerCase();
+        const filtered = q
+            ? (logs || []).filter(l =>
+                (l.user_email || '').toLowerCase().includes(q) ||
+                (l.profiles?.full_name || '').toLowerCase().includes(q) ||
+                (l.action || '').toLowerCase().includes(q) ||
+                (l.details || '').toLowerCase().includes(q) ||
+                (l.reason || '').toLowerCase().includes(q)
+            )
+            : (logs || []);
+
+        if (filtered.length === 0) {
+            logsListTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:16px;">Chưa có lịch sử hoạt động phù hợp.</td></tr>';
+            return;
+        }
+        logsListTbody.innerHTML = filtered.map(l => {
+            const actionBadge = l.action === 'create' ? '<span class="log-badge log-create">Thêm Mới</span>' : (l.action === 'update' ? '<span class="log-badge log-update">Sửa</span>' : '<span class="log-badge log-delete">Xóa</span>');
+            return `
+                <tr>
+                    <td style="font-size:12px; color:var(--text-muted);">${l.created_at ? new Date(l.created_at).toLocaleString('vi-VN') : '---'}</td>
+                    <td style="font-weight:700;">${Utils.escapeHtml(l.profiles?.full_name || l.user_email || 'Thành viên')}</td>
+                    <td style="text-align:center;">${actionBadge}</td>
+                    <td style="font-size:12px;">${Utils.escapeHtml(l.details || 'Thao tác dữ liệu')}</td>
+                    <td style="font-size:12px; color:var(--text-muted);">${Utils.escapeHtml(l.reason || '---')}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    logsSearchInput?.addEventListener('input', () => {
+        renderAuditLogsTable(State.logs || []);
+    });
+
     async function renderAuditLogs() {
         const logsListTbody = document.getElementById('logsTableBody') || document.getElementById('logsListTbody');
         if (!logsListTbody) return;
         logsListTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:16px;">Đang tải nhật ký...</td></tr>';
         try {
             const logs = await SupabaseService.fetchAuditLogs();
-            if (!logs || logs.length === 0) {
+            State.logs = logs || [];
+            if (State.logs.length === 0) {
                 logsListTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:16px;">Chưa có lịch sử hoạt động nào được ghi nhận.</td></tr>';
                 return;
             }
-            logsListTbody.innerHTML = logs.map(l => {
-                const actionBadge = l.action === 'create' ? '<span class="log-badge log-create">Thêm Mới</span>' : (l.action === 'update' ? '<span class="log-badge log-update">Sửa</span>' : '<span class="log-badge log-delete">Xóa</span>');
-                return `
-                    <tr>
-                        <td style="font-size:12px; color:var(--text-muted);">${l.created_at ? new Date(l.created_at).toLocaleString('vi-VN') : '---'}</td>
-                        <td style="font-weight:700;">${Utils.escapeHtml(l.profiles?.full_name || l.user_email || 'Thành viên')}</td>
-                        <td style="text-align:center;">${actionBadge}</td>
-                        <td style="font-size:12px;">${Utils.escapeHtml(l.details || 'Thao tác dữ liệu')}</td>
-                        <td style="font-size:12px; color:var(--text-muted);">${Utils.escapeHtml(l.reason || '---')}</td>
-                    </tr>
-                `;
-            }).join('');
+            renderAuditLogsTable(State.logs);
         } catch (e) {
-            logsListTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red; padding:16px;">Lỗi tải nhật ký: ${e.message}</td></tr>`;
+            logsListTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red; padding:16px;">Lỗi tải nhật ký: ${Utils.escapeHtml(e.message)}</td></tr>`;
         }
     }
 
@@ -2975,15 +3111,17 @@ Quy tắc:
     const aiSuggestBadge = document.getElementById('aiSuggestBadge');
     const aiSuggestText = document.getElementById('aiSuggestText');
 
-    function checkAndAutoPredictCategory(text) {
+    function checkAndAutoPredictCategory(text, skipIfPicked = false) {
         if (!text || text.trim().length < 2) {
             if (aiSuggestBadge) aiSuggestBadge.style.display = 'none';
             return;
         }
+        if (skipIfPicked && userPickedCategory) return;
         const pred = Utils.predictCategory(text);
         if (pred) {
-            // Tự động chuyển loại Thu hoặc Chi phù hợp
-            setModalType(pred.type, pred.categoryId);
+            if (!userPickedCategory) {
+                setModalType(pred.type, pred.categoryId);
+            }
             if (aiSuggestText) aiSuggestText.textContent = `AI tự nhận: ${pred.emoji} ${pred.categoryName}`;
             if (aiSuggestBadge) aiSuggestBadge.style.display = 'inline-flex';
         } else {
@@ -2992,17 +3130,29 @@ Quy tắc:
     }
 
     txNote?.addEventListener('input', (e) => {
-        checkAndAutoPredictCategory(e.target.value);
+        checkAndAutoPredictCategory(e.target.value, true);
     });
 
     txNote?.addEventListener('blur', (e) => {
-        checkAndAutoPredictCategory(e.target.value);
+        checkAndAutoPredictCategory(e.target.value, true);
     });
 
     // ==================== DASHBOARD BÁO CÁO & BIỂU ĐỒ CỘT (CHART.JS) ====================
     let expenseChartInstance = null;
 
     btnOpenReports?.addEventListener('click', () => {
+        const reportPeriodSubheading = document.getElementById('reportPeriodSubheading');
+        if (reportPeriodSubheading) {
+            const pMap = {
+                this_month: 'Tháng này',
+                today: 'Hôm nay',
+                yesterday: 'Hôm qua',
+                last_month: 'Tháng trước',
+                all: 'Toàn thời gian',
+                custom: `Từ ${State.startDate || '...'} đến ${State.endDate || '...'}`
+            };
+            reportPeriodSubheading.textContent = `Kỳ phân tích: ${pMap[State.period] || 'Tháng này'}`;
+        }
         const periodTxs = getFilteredTransactionsByPeriod();
         const totalInc = periodTxs.filter(t => t.type === 'income').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
         const totalExp = periodTxs.filter(t => t.type === 'expense').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
@@ -3200,12 +3350,39 @@ Quy tắc:
         render();
     });
 
+    // Chặn trình duyệt tự điền email tài khoản vào ô tìm kiếm (autofill trap)
+    let userInteractedSearch = false;
+    searchInput?.addEventListener('pointerdown', () => {
+        userInteractedSearch = true;
+        searchInput.removeAttribute('readonly');
+    });
+    searchInput?.addEventListener('focus', () => {
+        searchInput.removeAttribute('readonly');
+    });
+    searchInput?.addEventListener('keydown', () => {
+        userInteractedSearch = true;
+    });
     searchInput?.addEventListener('input', (e) => {
+        if (!userInteractedSearch && document.activeElement !== searchInput) {
+            e.target.value = '';
+            return;
+        }
+        userInteractedSearch = true;
         State.keyword = e.target.value;
         State.currentPage = 1;
         State.mobileVisibleCount = 10;
         render();
     });
+    // Dọn ngay giá trị autofill nếu trình duyệt tự chèn khi vừa tải trang
+    setTimeout(() => {
+        if (searchInput && !userInteractedSearch && searchInput.value) {
+            searchInput.value = '';
+            if (State.keyword) {
+                State.keyword = '';
+                render();
+            }
+        }
+    }, 350);
 
     // Export Excel
     btnExportCsv?.addEventListener('click', async () => {
@@ -3584,32 +3761,26 @@ Quy tắc:
 
             if (confirmRes && confirmRes.confirmed) {
                 const existingIds = new Set(State.transactions.map(t => t.id));
+                const newToRestore = data.transactions.filter(tx => !existingIds.has(tx.id));
                 let addedCount = 0;
 
-                for (const tx of data.transactions) {
-                    if (!existingIds.has(tx.id)) {
-                        State.transactions.unshift(tx);
-                        existingIds.add(tx.id);
-                        addedCount++;
-                    }
-                }
-
-                AppData.saveTransactions(State.transactions);
-
-                if (State.onlineMode && SupabaseService.currentWorkspace) {
-                    for (const tx of data.transactions) {
-                        await SupabaseService.addTransaction({
-                            type: tx.type,
-                            amount: tx.amount,
-                            note: tx.note,
-                            date: tx.date,
-                            category_id: tx.categoryId || tx.category_id
-                        });
-                    }
+                for (const tx of newToRestore) {
+                    await saveTransactionUniversal({
+                        id: tx.id,
+                        type: tx.type,
+                        amount: tx.amount,
+                        note: tx.note,
+                        date: tx.date,
+                        categoryId: tx.categoryId || tx.category_id,
+                        category_id: tx.category_id || tx.categoryId,
+                        sub_items: tx.sub_items || []
+                    });
+                    existingIds.add(tx.id);
+                    addedCount++;
                 }
 
                 render();
-                showToast(`🎉 Phục hồi thành công! Đã nạp ${addedCount} giao dịch.`);
+                showToast(`🎉 Phục hồi thành công! Đã nạp ${addedCount} giao dịch mới.`);
             }
         } catch (err) {
             console.error('Error parsing JSON backup:', err);
@@ -3711,26 +3882,20 @@ Quy tắc:
     setTimeout(checkDailyReminders, 2000);
 
     // ==================== OFFLINE MANAGER (TỰ ĐỘNG TẢI NỀN VỀ MÁY) ====================
+    const activeAppVer = window.CURRENT_APP_VERSION || '1.8.4';
     window.OfflineManager = {
-        cacheName: 'sothuchi-offline-v1.8.1',
+        cacheName: 'sothuchi-offline-v' + activeAppVer,
         assets: [
             '/',
             '/index.html',
-            '/giaodien1.html',
             '/manifest.json',
             '/favicon.ico',
-            '/css/styles.css',
-            '/css/styles.css?v=1.8.1',
-            '/js/utils.js',
-            '/js/utils.js?v=1.8.1',
-            '/js/data.js',
-            '/js/data.js?v=1.8.1',
-            '/js/supabase-config.js',
-            '/js/supabase-config.js?v=1.8.1',
-            '/js/invoice-scanner.js',
-            '/js/invoice-scanner.js?v=1.8.1',
-            '/js/app.js',
-            '/js/app.js?v=1.8.1',
+            `/css/styles.css?v=${activeAppVer}`,
+            `/js/utils.js?v=${activeAppVer}`,
+            `/js/data.js?v=${activeAppVer}`,
+            `/js/supabase-config.js?v=${activeAppVer}`,
+            `/js/invoice-scanner.js?v=${activeAppVer}`,
+            `/js/app.js?v=${activeAppVer}`,
             '/libs/fontawesome.min.css',
             '/libs/chart.min.js',
             '/libs/exceljs.min.js',
@@ -3747,20 +3912,11 @@ Quy tắc:
             if (!('caches' in window)) return;
             try {
                 const cache = await caches.open(this.cacheName);
-                
-                // 1. Lưu trực tiếp HTML hiện tại vào cache để mở offline tức thì 0ms
-                if (document.documentElement && document.documentElement.outerHTML) {
-                    const htmlDoc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                    await cache.put('/index.html', new Response(htmlDoc, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-                    await cache.put('/', new Response(htmlDoc, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-                }
-
-                // 2. Nạp toàn bộ tài nguyên tĩnh
-                let count = 2; // Đã lưu / và /index.html
+                let count = 0;
                 for (const url of this.assets) {
-                    if (url === '/' || url === '/index.html') continue;
                     try {
-                        const res = await fetch(url);
+                        const isHtmlOrCode = url === '/' || url === '/index.html' || url.includes('/js/') || url.includes('/css/');
+                        const res = await fetch(url, isHtmlOrCode ? { cache: 'no-cache' } : undefined);
                         if (res && res.status === 200) {
                             await cache.put(url, res);
                             count++;
@@ -4074,21 +4230,49 @@ Quy tắc:
     }
 
     // Nút Lưu Tất Cả Vào Sổ
+    let isSavingBatch = false;
     btnSaveBatchTransactions?.addEventListener('click', async () => {
+        if (isSavingBatch) return;
         if (!currentBatchParsedList || currentBatchParsedList.length === 0) {
             showToast('Không có giao dịch nào để lưu.');
             return;
         }
 
+        isSavingBatch = true;
+        const origHtml = btnSaveBatchTransactions.innerHTML;
+        btnSaveBatchTransactions.disabled = true;
+        btnSaveBatchTransactions.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+
         try {
-            AppData.addBatchTransactions(currentBatchParsedList);
-            showToast(`🎉 Đã lưu thành công ${currentBatchParsedList.length} giao dịch vào Sổ!`);
+            const listToSave = [...currentBatchParsedList];
+            for (const it of listToSave) {
+                await saveTransactionUniversal({
+                    type: it.type || 'expense',
+                    amount: Number(it.amount) || 0,
+                    categoryId: it.categoryId || 'cat_unclassified_expense',
+                    category_id: it.categoryId || 'cat_unclassified_expense',
+                    note: it.note || '',
+                    date: it.date || new Date().toISOString(),
+                    sub_items: Array.isArray(it.sub_items) ? it.sub_items : []
+                });
+            }
+            try { AppData.syncBatchDebts(listToSave); } catch (e) {}
+
+            showToast(`🎉 Đã lưu thành công ${listToSave.length} giao dịch vào Sổ!`);
             closeBatchNotesModal();
             currentBatchParsedList = [];
-            await loadTransactionsData();
+            if (batchNotesInput) batchNotesInput.value = '';
+            if (batchPreviewContainer) batchPreviewContainer.style.display = 'none';
+            btnSaveBatchTransactions.style.display = 'none';
+            updateDebtsSummaryUI();
+            render();
         } catch (err) {
             console.error('Lỗi lưu giao dịch hàng loạt:', err);
             showToast('Đã xảy ra lỗi khi lưu giao dịch.');
+        } finally {
+            isSavingBatch = false;
+            btnSaveBatchTransactions.disabled = false;
+            btnSaveBatchTransactions.innerHTML = origHtml;
         }
     });
 

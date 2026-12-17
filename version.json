@@ -1,15 +1,11 @@
 {
-  "version": "1.8.3",
-  "build": 183,
+  "version": "1.8.4",
+  "build": 184,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-05T13:38:00+07:00",
+  "updatedAt": "2026-12-17T09:15:00+07:00",
   "features": [
-    "Khử trùng lặp Web Speech API trên Android/iOS & khóa double-save cho cả Giọng nói (QuickVoiceModal) và Nhập tay (txForm)",
-    "Sửa triệt để lỗi double nội dung khi nhập thủ công trên điện thoại (khóa double-submit form & dedup tx_offline_ cache)",
-    "Nâng cấp toàn diện Giao Diện Chuẩn Apple iOS Mobile: Header 52px 1 hàng phẳng, Balance Card, Quick Action Bar 5 nút và Bottom Tabbar",
-    "TINH TÚY GHI ÂM TIẾNG VIỆT 1-CHẠM: Nút Micro Hero mở Quick Voice Sheet, Visualizer sóng âm nhấp nháy, tự động bóc tách NLP Thu/Chi, Số tiền, Danh mục và tự động lưu 3s",
-    "Bảo lưu giao diện cũ an toàn tuyệt đối tại giaodien1.html",
-    "Triệt tiêu hoàn toàn lỗi rớt icon trên header và trùng lặp nút bấm trên mobile",
-    "Tích hợp Quét Hóa Đơn & Bill AI (QuickPick Vision thế hệ mới)"
+    "Tự động cập nhật ngầm khi tải lại trang (không hiện banner, không cần bấm cập nhật)",
+    "Chặn trình duyệt tự điền Email vào ô tìm kiếm gây ẩn giao dịch",
+    "Khử triệt để lỗi trùng lặp giao dịch khi đồng bộ Offline/Cloud và sửa/xóa giao dịch đồng bộ tức thì"
   ]
 }

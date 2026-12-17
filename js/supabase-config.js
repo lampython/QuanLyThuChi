@@ -762,12 +762,13 @@ const SupabaseService = {
 
             const lastSyncTs = parseInt(localStorage.getItem('sothuchi_last_sync_ts_' + wsId) || '0', 10);
 
-            // 2. Nhận diện chính xác các giao dịch ĐANG OFFLINE CHUẨN BỊ LÊN:
+            // 2. Nhận diện chính xác các giao dịch ĐANG OFFLINE CHUẨN BỊ LÊN (loại trừ bản ghi đã synced để tránh lệch đồng hồ gây double):
             const pendingOfflineTxs = localVault.filter(t => 
-                t.sync_status === 'pending' || 
-                t._isOffline === true || 
-                (t.local_timestamp && t.local_timestamp > lastSyncTs) ||
-                (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+                t.sync_status !== 'synced' && (
+                    t.sync_status === 'pending' || 
+                    t._isOffline === true || 
+                    (typeof t.id === 'string' && t.id.startsWith('tx_offline_'))
+                )
             );
 
             // 3. Hợp nhất: Đưa các giao dịch offline lên trên cùng để không bao giờ bị Cloud đè mất!

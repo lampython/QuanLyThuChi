@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Sổ Thu Chi - Quản Lý Tài Chính Cá Nhân & Gia Đình (v1.8.1)</title>
+    <title>Sổ Thu Chi - Quản Lý Tài Chính Cá Nhân & Gia Đình</title>
     
     <!-- PWA Primary Meta Tags -->
     <meta name="theme-color" content="#ffffff">
@@ -34,7 +34,7 @@
     <script src="libs/supabase.min.js"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=1.8.1">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.4">
     
     
     <!-- Responsive Desktop + iOS Cupertino Mobile & Quick Voice Magic Styles -->
@@ -1330,6 +1330,11 @@
             justify-content: flex-start;
             gap: 6px;
         }
+
+        .secret-masked {
+            -webkit-text-security: disc;
+            text-security: disc;
+        }
     </style>
 
 </head>
@@ -1478,8 +1483,7 @@
                             </button>
 
                             <button type="button" class="menu-item-btn btn-menu-force-update" id="btnMenuForceUpdate" onclick="handleForceUpdateApp()" style="background: #eff6ff; border: 1px solid #bfdbfe;">
-                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Cập nhật ứng dụng (v1.8.1)</span>
-                                <span style="font-size: 10px; padding: 2px 7px; border-radius: 6px; background: #2563eb; color: #ffffff; font-weight: 800; margin-left: auto;">Mới nhất 🔥</span>
+                                <i class="fa-solid fa-arrows-rotate" style="color: #2563eb;"></i> <span>Làm mới dữ liệu & bộ nhớ đệm</span>
                             </button>
 
                             <button type="button" class="menu-item-btn" id="btnExportCsv">
@@ -1567,22 +1571,6 @@
         </div>
 
         <!-- Banners Thông Báo -->
-        <div class="update-app-banner" id="updateAppBanner" style="display: none;">
-            <div class="update-banner-left">
-                <span class="update-pulse-icon">🚀</span>
-                <div class="update-banner-text">
-                    <strong>Đã có phiên bản mới v1.8.1!</strong>
-                    <span>Giao diện chuẩn Web & Mobile iOS + Tinh túy Ghi Âm 1-Chạm & Quét Bill AI.</span>
-                </div>
-            </div>
-            <div class="update-banner-actions">
-                <button type="button" class="btn-update-now" onclick="handleForceUpdateApp()">
-                    <i class="fa-solid fa-arrows-rotate"></i> Cập Nhật
-                </button>
-                <button type="button" class="btn-dismiss-update" onclick="document.getElementById('updateAppBanner').style.display='none'">&times;</button>
-            </div>
-        </div>
-
         <div class="invitation-alert-banner" id="invitationAlertBanner" style="display: none;">
             <div class="inv-alert-content">
                 <span class="inv-bell-icon">🔔</span>
@@ -1722,7 +1710,7 @@
                 <div class="ios-filter-bar">
                     <div class="ios-search-input">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="searchInput" placeholder="Tìm kiếm khoản chi, thu, ghi chú...">
+                        <input type="search" id="searchInput" name="tx_keyword_filter" placeholder="Tìm kiếm khoản chi, thu, ghi chú..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')">
                     </div>
                     <select id="typeFilter" class="ios-type-select" aria-label="Lọc theo loại giao dịch">
                         <option value="all">Tất cả</option>
@@ -2279,7 +2267,7 @@
                 <div class="logs-filter-bar">
                     <div class="search-input-wrap" style="width: 100%;">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="logsSearchInput" placeholder="Tìm theo email, hành vi hoặc lý do...">
+                        <input type="search" id="logsSearchInput" name="logs_keyword_filter" placeholder="Tìm theo email, hành vi hoặc lý do..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')">
                     </div>
                 </div>
 
@@ -2477,7 +2465,7 @@
                         Google Gemini API Key:
                     </label>
                     <div class="password-input-wrap" style="position: relative; display: flex; align-items: center;">
-                        <input type="password" id="geminiApiKeyInput" class="form-text-input" placeholder="Dán mã AIzaSy... vào đây" style="width: 100%; padding-right: 40px; font-family: monospace; font-size: 12.5px;" autocomplete="off">
+                        <input type="text" id="geminiApiKeyInput" name="gemini_api_token" class="form-text-input secret-masked" placeholder="Dán mã AIzaSy... vào đây" style="width: 100%; padding-right: 40px; font-family: monospace; font-size: 12.5px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other">
                         <button type="button" class="btn-toggle-pwd" id="btnToggleGeminiKey" title="Ẩn/Hiện API Key" style="position: absolute; right: 8px; background: none; border: none; color: #64748b; cursor: pointer; padding: 6px;">
                             <i class="fa-solid fa-eye" id="geminiKeyEyeIcon"></i>
                         </button>
@@ -2927,92 +2915,106 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.3) -->
-    <script src="js/utils.js?v=1.8.3"></script>
-    <script src="js/data.js?v=1.8.1"></script>
-    <script src="js/supabase-config.js?v=1.8.2"></script>
-    <script src="js/invoice-scanner.js?v=1.8.1"></script>
-    <script src="js/app.js?v=1.8.3"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.4) -->
+    <script src="js/utils.js?v=1.8.4"></script>
+    <script src="js/data.js?v=1.8.4"></script>
+    <script src="js/supabase-config.js?v=1.8.4"></script>
+    <script src="js/invoice-scanner.js?v=1.8.4"></script>
+    <script src="js/app.js?v=1.8.4"></script>
 
-    <!-- PWA Offline-First Service Worker Registration & Self-Injection -->
+    <!-- PWA Offline-First Service Worker & Silent Auto-Update Engine -->
     <script>
-        const CURRENT_APP_VERSION = '1.8.1';
+        window.CURRENT_APP_VERSION = '1.8.4';
 
-        // 1. Hàm Tự Động Nâng Cấp 1-Chạm (Bypass & Xóa Sạch Mọi Cache Cũ)
-        window.handleForceUpdateApp = async function() {
-            const btn = document.getElementById('btnMenuForceUpdate');
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang nâng cấp...</span>';
-            
-            if (typeof window.showToast === 'function') {
-                window.showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải bản v1.8.1...');
-            }
+        // Dọn query param tạm sau khi tự động reload cập nhật
+        if (window.location.search && (window.location.search.includes('_upd=') || window.location.search.includes('force_update='))) {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                params.delete('_upd');
+                params.delete('force_update');
+                const remain = params.toString();
+                const cleanPath = window.location.pathname + (remain ? '?' + remain : '') + window.location.hash;
+                window.history.replaceState(null, '', cleanPath);
+            } catch (e) {}
+        }
 
+        async function clearAllAppCaches() {
             try {
                 if ('caches' in window) {
                     const keys = await caches.keys();
                     await Promise.all(keys.map(k => caches.delete(k)));
                 }
+            } catch (e) {}
+        }
+
+        // Hàm làm mới thủ công (khi người dùng bấm trong menu cài đặt)
+        window.handleForceUpdateApp = async function() {
+            const btn = document.getElementById('btnMenuForceUpdate');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang làm mới...</span>';
+            if (typeof window.showToast === 'function') {
+                window.showToast('⏳ Đang dọn dẹp bộ nhớ đệm và tải dữ liệu mới nhất...');
+            }
+            await clearAllAppCaches();
+            try {
                 if ('serviceWorker' in navigator) {
                     const regs = await navigator.serviceWorker.getRegistrations();
-                    for (const reg of regs) {
-                        await reg.unregister();
-                    }
+                    for (const reg of regs) await reg.unregister();
                 }
-            } catch (e) {
-                console.warn('Lỗi dọn cache:', e);
-            }
-
-            setTimeout(() => {
-                const cleanUrl = window.location.origin + window.location.pathname;
-                window.location.href = cleanUrl + '?force_update=' + Date.now();
-            }, 300);
+            } catch (e) {}
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.location.replace(cleanUrl + '?_upd=' + Date.now());
         };
 
-        // 2. Tự động kiểm tra bản cập nhật từ Máy chủ
-        async function checkServerAppVersion() {
+        // Tự động kiểm tra và cập nhật ngầm khi load/reload trang (không hiện banner, không cần bấm)
+        async function silentAutoUpdateOnLoad() {
+            if (!navigator.onLine) return;
             try {
                 const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.version && data.version !== CURRENT_APP_VERSION) {
-                        const banner = document.getElementById('updateAppBanner');
-                        if (banner) banner.style.display = 'flex';
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.version && data.version !== window.CURRENT_APP_VERSION) {
+                    const alreadyAttempted = sessionStorage.getItem('sothuchi_auto_updated_to');
+                    if (alreadyAttempted === data.version) return;
+                    sessionStorage.setItem('sothuchi_auto_updated_to', data.version);
+
+                    await clearAllAppCaches();
+                    if ('serviceWorker' in navigator) {
+                        const reg = await navigator.serviceWorker.getRegistration();
+                        if (reg) await reg.update().catch(() => {});
                     }
+                    const cleanUrl = window.location.origin + window.location.pathname;
+                    window.location.replace(cleanUrl + '?_upd=' + Date.now());
                 }
             } catch (e) {}
         }
-        setTimeout(checkServerAppVersion, 1200);
+        setTimeout(silentAutoUpdateOnLoad, 400);
 
-        // 3. Tự động ghi ngay mã HTML hiện tại vào Cache Storage mới nhất v1.8.1
-        if ('caches' in window) {
-            caches.open('sothuchi-offline-v1.8.1').then(cache => {
-                if (document.documentElement && document.documentElement.outerHTML) {
-                    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                    cache.put('/index.html', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-                    cache.put('/', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-                }
-            }).catch(() => {});
-        }
-
-        // 4. Kích hoạt Service Worker & Lắng nghe bản mới
+        // Kích hoạt Service Worker & tự động nhận bản mới ngay khi load lại trang
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js', { scope: '/' })
-                .then(reg => {
-                    console.log('✅ PWA Offline Service Worker v1.8.1 đã kích hoạt:', reg.scope);
-                    reg.update().catch(() => {});
-                    
-                    if (reg.waiting) {
-                        const banner = document.getElementById('updateAppBanner');
-                        if (banner) banner.style.display = 'flex';
-                    }
+            const hadControllerAtBoot = !!navigator.serviceWorker.controller;
+            let isReloadingForSw = false;
 
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadControllerAtBoot || isReloadingForSw) return;
+                const swGuardKey = 'sothuchi_sw_reloaded_' + window.CURRENT_APP_VERSION;
+                if (sessionStorage.getItem(swGuardKey) === '1') return;
+                sessionStorage.setItem(swGuardKey, '1');
+                isReloadingForSw = true;
+                window.location.reload();
+            });
+
+            navigator.serviceWorker.register('./sw.js', { scope: '/', updateViaCache: 'none' })
+                .then(reg => {
+                    reg.update().catch(() => {});
+                    if (reg.waiting) {
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    }
                     reg.addEventListener('updatefound', () => {
                         const newWorker = reg.installing;
                         if (newWorker) {
                             newWorker.addEventListener('statechange', () => {
                                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                    const banner = document.getElementById('updateAppBanner');
-                                    if (banner) banner.style.display = 'flex';
+                                    newWorker.postMessage({ type: 'SKIP_WAITING' });
                                 }
                             });
                         }

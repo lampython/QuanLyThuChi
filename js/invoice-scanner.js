@@ -26,7 +26,13 @@ const InvoiceScanner = {
         this.checkServerStatus();
     },
 
+    isLocalBackendAvailable() {
+        const host = window.location.hostname;
+        return host === 'localhost' || host === '127.0.0.1' || window.location.port === '5188';
+    },
+
     async checkServerStatus() {
+        if (!this.isLocalBackendAvailable()) return;
         try {
             const res = await fetch('/api/status');
             if (res.ok) {
@@ -193,40 +199,43 @@ const InvoiceScanner = {
     async executeScan(file, filename, rotation = 0) {
         this.showLoading('Đang phân tích hình ảnh & đối soát số học VND...');
 
-        // 1. Thử gửi lên Python Backend trước
-        try {
-            const formData = new FormData();
-            formData.append('file', file, filename);
-            formData.append('rotation', rotation.toString());
+        // 1. Thử gửi lên Python Backend nếu đang chạy localhost/port 5188
+        if (this.isLocalBackendAvailable()) {
+            try {
+                const formData = new FormData();
+                formData.append('file', file, filename);
+                formData.append('rotation', rotation.toString());
 
-            // Đính kèm API key người dùng nếu đã cấu hình trong trình duyệt
-            const savedKey = this.getGeminiApiKey();
-            if (savedKey) {
-                formData.append('api_key', savedKey);
-            }
-
-            const response = await fetch('/api/scan_invoice', {
-                method: 'POST',
-                body: formData
-            });
-
-            if (response.ok) {
-                const resData = await response.json();
-                if (resData.success && resData.data) {
-                    this.onScanSuccess(resData.data, file);
-                    return;
-                } else {
-                    throw new Error(resData.error || 'Server không bóc tách được dữ liệu!');
+                // Đính kèm API key người dùng nếu đã cấu hình trong trình duyệt
+                const savedKey = this.getGeminiApiKey();
+                if (savedKey) {
+                    formData.append('api_key', savedKey);
                 }
-            } else {
-                const errJson = await response.json().catch(() => ({}));
-                throw new Error(errJson.error || `HTTP ${response.status}`);
+
+                const response = await fetch('/api/scan_invoice', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const resData = await response.json();
+                    if (resData.success && resData.data) {
+                        this.onScanSuccess(resData.data, file);
+                        return;
+                    } else {
+                        throw new Error(resData.error || 'Server không bóc tách được dữ liệu!');
+                    }
+                } else {
+                    const errJson = await response.json().catch(() => ({}));
+                    throw new Error(errJson.error || `HTTP ${response.status}`);
+                }
+            } catch (serverErr) {
+                console.warn('[InvoiceScanner] Backend error or not available:', serverErr.message);
             }
-        } catch (serverErr) {
-            console.warn('[InvoiceScanner] Backend error or not available:', serverErr.message);
-            // 2. Fallback sang Client-Side Gemini Vision API nếu là app tĩnh PWA
-            await this.fallbackClientSideScan(file, filename, rotation);
         }
+
+        // 2. Fallback sang Client-Side Gemini Vision API cho Static PWA
+        await this.fallbackClientSideScan(file, filename, rotation);
     },
 
     // Fallback bóc tách trực tiếp trên trình duyệt qua Google Gemini API
@@ -787,30 +796,32 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
     async exportToExcel() {
         if (!this.currentData) return;
 
-        try {
-            // Thử gọi qua Python backend trước
-            const response = await fetch('/api/export_invoice_excel', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(this.currentData)
-            });
+        if (this.isLocalBackendAvailable()) {
+            try {
+                // Thử gọi qua Python backend trước
+                const response = await fetch('/api/export_invoice_excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.currentData)
+                });
 
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                const invNum = this.currentData.invoice_number || 'Bill';
-                a.download = `HoaDon_${invNum}_${Date.now()}.xlsx`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                window.URL.revokeObjectURL(url);
-                if (typeof showToast === 'function') showToast('📥 Đã tải file Excel hóa đơn thành công!');
-                return;
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const invNum = this.currentData.invoice_number || 'Bill';
+                    a.download = `HoaDon_${invNum}_${Date.now()}.xlsx`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                    if (typeof showToast === 'function') showToast('📥 Đã tải file Excel hóa đơn thành công!');
+                    return;
+                }
+            } catch (e) {
+                console.warn('[InvoiceScanner] Backend export failed, fallback local ExcelJS...');
             }
-        } catch (e) {
-            console.warn('[InvoiceScanner] Backend export failed, fallback local ExcelJS...');
         }
 
         // Fallback dùng ExcelJS cục bộ nếu không có backend
@@ -863,16 +874,18 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
             }
 
             try {
-                const formData = new FormData();
-                formData.append('file', file);
-                const savedKey = this.getGeminiApiKey();
-                if (savedKey) formData.append('api_key', savedKey);
-
                 let scanResult = null;
-                const response = await fetch('/api/scan_invoice', { method: 'POST', body: formData }).catch(() => null);
-                if (response && response.ok) {
-                    const resJson = await response.json();
-                    scanResult = resJson.data;
+                if (this.isLocalBackendAvailable()) {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    const savedKey = this.getGeminiApiKey();
+                    if (savedKey) formData.append('api_key', savedKey);
+
+                    const response = await fetch('/api/scan_invoice', { method: 'POST', body: formData }).catch(() => null);
+                    if (response && response.ok) {
+                        const resJson = await response.json();
+                        scanResult = resJson.data;
+                    }
                 }
 
                 if (!scanResult) {

@@ -1,18 +1,17 @@
-// Sổ Thu Chi - Service Worker v1.8.3 (Network-First Smart Auto-Update Architecture)
-const CACHE_NAME = 'sothuchi-offline-v1.8.3';
+// Sổ Thu Chi - Service Worker v1.8.4 (Silent Network-First Auto-Update Architecture)
+const CACHE_NAME = 'sothuchi-offline-v1.8.4';
 
 const OFFLINE_URLS = [
     '/',
     '/index.html',
-    '/giaodien1.html',
     '/manifest.json',
     '/favicon.ico',
-    '/css/styles.css',
-    '/js/utils.js',
-    '/js/data.js',
-    '/js/supabase-config.js',
-    '/js/invoice-scanner.js',
-    '/js/app.js',
+    '/css/styles.css?v=1.8.4',
+    '/js/utils.js?v=1.8.4',
+    '/js/data.js?v=1.8.4',
+    '/js/supabase-config.js?v=1.8.4',
+    '/js/invoice-scanner.js?v=1.8.4',
+    '/js/app.js?v=1.8.4',
     '/libs/fontawesome.min.css',
     '/libs/chart.min.js',
     '/libs/exceljs.min.js',
@@ -26,14 +25,14 @@ const OFFLINE_URLS = [
     '/icons/favicon.png'
 ];
 
-// 1. Cài đặt Service Worker: Nạp trước toàn bộ file nội bộ vào kho duy nhất
+// 1. Cài đặt Service Worker: Nạp trước toàn bộ file nội bộ bằng no-cache để không dính cache HTTP cũ
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
             for (const url of OFFLINE_URLS) {
                 try {
-                    const res = await fetch(url);
+                    const res = await fetch(url, { cache: 'no-cache' });
                     if (res && res.status === 200) {
                         await cache.put(url, res);
                     }
@@ -81,22 +80,22 @@ self.addEventListener('fetch', (event) => {
 
     // Luôn luôn lấy version.json trực tiếp từ mạng (Network-Only) để phát hiện bản mới tức thì
     if (url.pathname.endsWith('version.json')) {
-        event.respondWith(fetch(event.request));
+        event.respondWith(fetch(event.request, { cache: 'no-store' }));
         return;
     }
 
-    // A. MỞ ỨNG DỤNG / ĐIỀU HƯỚNG TRANG (HTML NAVIGATION) - NETWORK-FIRST ĐỂ NHẬN BẢN MỚI NGAY LẬP TỨC
+    // A. MỞ ỨNG DỤNG / ĐIỀU HƯỚNG TRANG (HTML NAVIGATION) - NETWORK-FIRST (BỎ QUA HTTP CACHE)
     if (event.request.mode === 'navigate' || event.request.destination === 'document' || (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) {
         event.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE_NAME);
 
-                // ƯU TIÊN 1: Nếu đang có mạng -> Thử tải trực tiếp bản mới nhất từ Server (timeout nhanh 1500ms)
+                // ƯU TIÊN 1: Nếu đang có mạng -> Luôn lấy HTML mới nhất từ Server (timeout 4000ms)
                 if (navigator.onLine) {
                     try {
                         const controller = new AbortController();
-                        const timer = setTimeout(() => controller.abort(), 1500);
-                        const networkResponse = await fetch(event.request, { signal: controller.signal });
+                        const timer = setTimeout(() => controller.abort(), 4000);
+                        const networkResponse = await fetch(event.request, { cache: 'no-cache', signal: controller.signal });
                         clearTimeout(timer);
 
                         if (networkResponse && networkResponse.status === 200) {
@@ -117,7 +116,6 @@ self.addEventListener('fetch', (event) => {
                     return cachedPage;
                 }
 
-                // Fallback nếu rủi ro mạng lỗi
                 return new Response('<!DOCTYPE html><html><body style="font-family: sans-serif; text-align: center; padding: 40px;"><h3>📱 Đang tải Sổ Thu Chi...</h3><p>Vui lòng kết nối mạng 1 lần để ứng dụng lưu vào máy.</p></body></html>', {
                     headers: { 'Content-Type': 'text/html; charset=utf-8' }
                 });
@@ -126,17 +124,41 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // B. CÁC TÀI NGUYÊN TĨNH (CSS, JS, FONTS, ICONS, LIBS)
+    // B. CODE JS / CSS CỦA ỨNG DỤNG - NETWORK-FIRST KHI CÓ MẠNG ĐỂ TỰ NHẬN BẢN MỚI NGAY KHI LOAD LẠI
+    const isAppCode = url.origin === self.location.origin && (url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/'));
+    if (isAppCode) {
+        event.respondWith(
+            (async () => {
+                const cache = await caches.open(CACHE_NAME);
+                if (navigator.onLine) {
+                    try {
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 3000);
+                        const networkRes = await fetch(event.request, { cache: 'no-cache', signal: controller.signal });
+                        clearTimeout(timer);
+                        if (networkRes && networkRes.status === 200) {
+                            cache.put(event.request, networkRes.clone());
+                            return networkRes;
+                        }
+                    } catch (e) {}
+                }
+                const cachedCode = await cache.match(event.request, { ignoreSearch: false }) ||
+                                   await cache.match(event.request, { ignoreSearch: true });
+                if (cachedCode) return cachedCode;
+                return new Response('', { status: 404, statusText: 'Not Found' });
+            })()
+        );
+        return;
+    }
+
+    // C. CÁC TÀI NGUYÊN TĨNH KHÁC (FONTS, ICONS, LIBS)
     event.respondWith(
         (async () => {
             const cache = await caches.open(CACHE_NAME);
-            
-            // Nếu URL có query version (?v=...) -> KHÔNG bỏ qua search string để phân biệt chính xác phiên bản
             const hasVersionQuery = url.search.includes('v=');
             const cachedAsset = await cache.match(event.request, { ignoreSearch: !hasVersionQuery });
 
             if (cachedAsset) {
-                // Tải ngầm cập nhật nếu có mạng
                 if (navigator.onLine) {
                     fetch(event.request).then((res) => {
                         if (res && res.status === 200) {
