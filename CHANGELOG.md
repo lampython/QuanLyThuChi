@@ -1,5 +1,12 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
 
+## 2026-12-17 (v1.8.4)
+- Tắt hoàn toàn banner/dòng hiển thị phiên bản ra giao diện ngoài (`#updateAppBanner`, tiêu đề trang, menu).
+- Chuyển sang cơ chế tự động cập nhật ngầm khi tải/tải lại trang (`sw.js` Network-First `no-cache` cho HTML/JS/CSS + `updateViaCache: 'none'` + `silentAutoUpdateOnLoad` kiểm tra `version.json` và tự làm mới sạch URL).
+- Sửa lỗi trình duyệt tự điền Email tài khoản (`lqt.dant@gmail.com`) vào ô tìm kiếm `#searchInput` gây ẩn toàn bộ bảng giao dịch (`0 giao dịch`).
+- Khử lỗi nhân đôi giao dịch khi đồng bộ Offline/Cloud do lệch đồng hồ (`t.local_timestamp > lastSyncTs` trên bản ghi `synced`) và lỗi không cập nhật/crash khi sửa, xóa, khôi phục JSON hoặc dán ghi chú hàng loạt.
+- Loại bỏ lỗi console `404 /api/status` khi chạy bản tĩnh trên Netlify.
+
 ## 2026-12-16
 - Bổ sung file neo còn thiếu (SYSTEM.md/VERSION/CHANGELOG.md tùy dự án) trong đợt xử lý cột “Việc xử lý tiếp” của sổ rà soát dự án, đối soát từ PROGRESS.md/README.md và báo cáo Pha 1/Pha 2 ngày 15/12/2026.
 - Không sửa code nghiệp vụ, không ghi đè file có sẵn trong đợt này.

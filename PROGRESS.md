@@ -1,11 +1,13 @@
 # PROGRESS — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
 
-- **Cập nhật gần nhất**: 2026-12-15 (Thanh Dao tạo khi rà soát tuần tự theo sổ Excel)
+- **Cập nhật gần nhất**: 2026-12-17 (v1.8.4 — Deploy live `https://thuchivn.netlify.app`)
 - **Ưu tiên trong sổ**: P2 - xác minh còn sống hay lưu trữ
 - **File neo hiện có**: README.md
 
 ## Đã hoàn thành
 - [x] Rà soát thư mục và file neo ngày 15/12/2026, ghi vào sổ Excel rà soát dự án.
+- [x] Sửa triệt để lỗi cập nhật phiên bản (`v1.8.4`), tắt banner hiển thị phiên bản ra ngoài, bật cơ chế tự cập nhật ngầm khi reload.
+- [x] Chặn autofill email vào ô tìm kiếm `#searchInput`, sửa lỗi sync/CRUD/404 và kiểm thử E2E 10/10 trên `https://thuchivn.netlify.app`.
 
 ## Đang thực hiện / Tiếp theo
 - [ ] Pha 1: đọc SYSTEM.md/README.md (nếu có), chốt dự án làm gì, đang dừng ở đâu, blocker hiện tại; xác minh còn sống hay chuyển lưu trữ.
