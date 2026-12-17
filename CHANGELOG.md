@@ -1,5 +1,10 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh (QuickPick Vision AI)
 
+## 2026-12-17 (v1.8.6)
+- Tái cấu trúc Menu Tài khoản gọn đẹp, không thanh cuộn: `Share`, `Logs` (chỉ hiện khi đăng nhập), `Alert` (tự cài nhiều khung giờ nhắc chuông), `API KEY`, `Record Draft`, hàng đôi `Excel | Dán Note` (trên Mobile), hàng đôi `Backup | Restore`, `Install App`.
+- Cập nhật nút Excel trên Header thành icon tải xuống + chữ `Excel`.
+- Bổ sung xin quyền thông minh 1 lần (nếu đã cấp thì bỏ qua) cho: Thông báo chuông (`Alert`), Micro (khi dùng ghi âm), và Camera/Ảnh (`Quét Bill`).
+
 ## 2026-12-17 (v1.8.5)
 - Làm gọn toàn bộ tooltip (`title` / `data-tooltip`) thành nhãn ngắn gọn 2–4 từ, bỏ thuật ngữ nội bộ và trang bị custom pill tooltip tự căn mép màn hình trên Desktop.
 

@@ -19,11 +19,130 @@ const InvoiceScanner = {
     lastFile: null,
     lastBase64: null,
     isScanning: false,
+    _pendingMediaAction: null,
 
     // Khởi tạo các sự kiện toàn cục
     init() {
         this.bindGlobalEvents();
+        this.bindCameraPermissionModal();
         this.checkServerStatus();
+    },
+
+    bindCameraPermissionModal() {
+        const modal = document.getElementById('cameraPermissionModal');
+        const btnGrant = document.getElementById('btnGrantCameraPermission');
+        const btnPhotoOnly = document.getElementById('btnChoosePhotoOnly');
+        const btnClose = document.getElementById('closeCameraModalBtn');
+        const iosHint = document.getElementById('cameraIosInstructions');
+
+        const closeCamModal = () => {
+            modal?.classList.remove('active');
+        };
+
+        btnClose?.addEventListener('click', () => {
+            this._pendingMediaAction = null;
+            closeCamModal();
+        });
+
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                this._pendingMediaAction = null;
+                closeCamModal();
+            }
+        });
+
+        btnPhotoOnly?.addEventListener('click', () => {
+            localStorage.setItem('sothuchi_photo_access_ack', 'true');
+            closeCamModal();
+            const act = this._pendingMediaAction;
+            this._pendingMediaAction = null;
+            if (typeof act === 'function') act('file');
+        });
+
+        btnGrant?.addEventListener('click', async () => {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                localStorage.setItem('sothuchi_photo_access_ack', 'true');
+                closeCamModal();
+                const act = this._pendingMediaAction;
+                this._pendingMediaAction = null;
+                if (typeof act === 'function') act('file');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                stream.getTracks().forEach(t => t.stop());
+                localStorage.setItem('sothuchi_camera_granted', 'true');
+                localStorage.setItem('sothuchi_photo_access_ack', 'true');
+                if (iosHint) iosHint.style.display = 'none';
+                closeCamModal();
+                if (typeof window.showToast === 'function') {
+                    window.showToast('📷 Đã cấp quyền Camera & Ảnh!');
+                }
+                const act = this._pendingMediaAction;
+                this._pendingMediaAction = null;
+                if (typeof act === 'function') act('camera');
+            } catch (err) {
+                console.warn('Camera permission denied:', err);
+                if (iosHint) iosHint.style.display = 'block';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('⚠️ Chưa bật quyền Camera. Bạn vẫn có thể chọn ảnh từ máy!');
+                }
+            }
+        });
+    },
+
+    hasCameraOrPhotoPermission(requireCamera = false) {
+        if (localStorage.getItem('sothuchi_camera_granted') === 'true') return true;
+        if (!requireCamera && localStorage.getItem('sothuchi_photo_access_ack') === 'true') return true;
+        return false;
+    },
+
+    async checkBrowserCameraGrantedAsync() {
+        if (localStorage.getItem('sothuchi_camera_granted') === 'true') return true;
+        if (navigator.permissions && navigator.permissions.query) {
+            try {
+                const st = await navigator.permissions.query({ name: 'camera' });
+                if (st.state === 'granted') {
+                    localStorage.setItem('sothuchi_camera_granted', 'true');
+                    localStorage.setItem('sothuchi_photo_access_ack', 'true');
+                    return true;
+                }
+            } catch (e) {}
+        }
+        return false;
+    },
+
+    triggerSelectFile() {
+        if (this.hasCameraOrPhotoPermission(false)) {
+            document.getElementById('fileInvoiceInput')?.click();
+            return;
+        }
+        this.checkBrowserCameraGrantedAsync().then((granted) => {
+            if (granted) {
+                document.getElementById('fileInvoiceInput')?.click();
+                return;
+            }
+            this._pendingMediaAction = () => document.getElementById('fileInvoiceInput')?.click();
+            document.getElementById('cameraPermissionModal')?.classList.add('active');
+        });
+    },
+
+    triggerCameraCapture() {
+        if (this.hasCameraOrPhotoPermission(true)) {
+            document.getElementById('cameraInvoiceInput')?.click();
+            return;
+        }
+        this.checkBrowserCameraGrantedAsync().then((granted) => {
+            if (granted) {
+                document.getElementById('cameraInvoiceInput')?.click();
+                return;
+            }
+            this._pendingMediaAction = (mode) => {
+                if (mode === 'camera') document.getElementById('cameraInvoiceInput')?.click();
+                else document.getElementById('fileInvoiceInput')?.click();
+            };
+            document.getElementById('cameraPermissionModal')?.classList.add('active');
+        });
     },
 
     isLocalBackendAvailable() {
@@ -96,6 +215,16 @@ const InvoiceScanner = {
         // Nếu chưa có file nào, hiển thị vùng drop zone
         if (!this.currentData) {
             this.showEmptyDropZone();
+        }
+
+        // Xin quyền camera/ảnh 1 lần nếu chưa cấp (cấp rồi thì thôi)
+        if (!this.hasCameraOrPhotoPermission(false)) {
+            this.checkBrowserCameraGrantedAsync().then((granted) => {
+                if (!granted) {
+                    this._pendingMediaAction = null;
+                    document.getElementById('cameraPermissionModal')?.classList.add('active');
+                }
+            });
         }
     },
 
@@ -862,6 +991,21 @@ QUY TẮC BẮT BUỘC: Tiền Việt Nam (VND) không có xu lẻ, các số "5
 
     // Quét bill nhanh ngay trong form thêm giao dịch (txModal)
     triggerQuickScanForTxModal() {
+        if (!this.hasCameraOrPhotoPermission(false)) {
+            this.checkBrowserCameraGrantedAsync().then((granted) => {
+                if (granted) {
+                    this._runQuickScanFilePicker();
+                } else {
+                    this._pendingMediaAction = () => this._runQuickScanFilePicker();
+                    document.getElementById('cameraPermissionModal')?.classList.add('active');
+                }
+            });
+            return;
+        }
+        this._runQuickScanFilePicker();
+    },
+
+    _runQuickScanFilePicker() {
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/*,application/pdf';

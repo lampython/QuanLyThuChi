@@ -1,9 +1,11 @@
 {
-  "version": "1.8.5",
-  "build": 185,
+  "version": "1.8.6",
+  "build": 186,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-17T09:40:00+07:00",
+  "updatedAt": "2026-12-17T10:25:00+07:00",
   "features": [
+    "Thiết kế lại menu tài khoản gọn chuyên nghiệp (Share, Logs, Alert tự set nhiều giờ, API KEY, Record Draft, Excel, Backup/Restore, Install App)",
+    "Cấp quyền thông minh 1 lần cho Alert (Thông báo & chuông), Micro (Ghi âm) và Camera/Ảnh (Quét bill) — cấp rồi thì bỏ qua",
     "Làm gọn toàn bộ tooltip theo chuẩn UI chuyên nghiệp (ngắn gọn 2-4 từ + tooltip dark pill chống tràn khung)",
     "Tự động cập nhật ngầm khi tải lại trang (không hiện banner, không cần bấm cập nhật)",
     "Chặn trình duyệt tự điền Email vào ô tìm kiếm gây ẩn giao dịch",

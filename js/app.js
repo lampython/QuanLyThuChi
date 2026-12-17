@@ -179,7 +179,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             State.onlineMode = true;
             if (guestMenuHeader) guestMenuHeader.style.display = 'none';
             if (loggedMenuHeader) loggedMenuHeader.style.display = 'flex';
-            if (btnOpenAuthModal) btnOpenAuthModal.style.display = 'none';
+            const menuSharedGroup = document.getElementById('menuSharedGroup');
+            if (menuSharedGroup) menuSharedGroup.style.display = 'block';
             if (logoutDivider) logoutDivider.style.display = 'block';
             if (btnLogout) btnLogout.style.display = 'flex';
 
@@ -214,11 +215,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             await loadTransactionsData();
         } else {
             State.onlineMode = false;
-            if (userDisplayName) userDisplayName.textContent = 'Đăng Nhập';
+            if (userDisplayName) userDisplayName.textContent = 'Chế độ khách';
             if (btnSettingsToggle) btnSettingsToggle.title = 'Tài khoản';
             if (guestMenuHeader) guestMenuHeader.style.display = 'flex';
             if (loggedMenuHeader) loggedMenuHeader.style.display = 'none';
-            if (btnOpenAuthModal) btnOpenAuthModal.style.display = 'flex';
+            const menuSharedGroup = document.getElementById('menuSharedGroup');
+            if (menuSharedGroup) menuSharedGroup.style.display = 'none';
             if (logoutDivider) logoutDivider.style.display = 'none';
             if (btnLogout) btnLogout.style.display = 'none';
 
@@ -1590,12 +1592,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // ==================== QUẢN LÝ QUYỀN MICROPHONE (CHO IPHONE & BROWSER) ====================
+    // ==================== QUẢN LÝ QUYỀN MICROPHONE (CHỈ XIN KHI DÙNG & CHƯA CẤP) ====================
     const micPermissionModal = document.getElementById('micPermissionModal');
     const micIosInstructions = document.getElementById('micIosInstructions');
     const btnGrantMicPermission = document.getElementById('btnGrantMicPermission');
     const btnDismissMicModal = document.getElementById('btnDismissMicModal');
     const closeMicModalBtn = document.getElementById('closeMicModalBtn');
+    let pendingMicResolve = null;
 
     async function requestMicrophoneAccess() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1606,67 +1609,69 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            // Tắt stream ngay sau khi người dùng đồng ý
             stream.getTracks().forEach(t => t.stop());
             localStorage.setItem('sothuchi_mic_granted', 'true');
             micPermissionModal?.classList.remove('active');
             if (micIosInstructions) micIosInstructions.style.display = 'none';
-            showToast('🎙️ Đã cấp quyền Micro thành công! Bạn có thể nói để ghi chép.');
+            showToast('🎙️ Đã cấp quyền Micro thành công!');
             return true;
         } catch (err) {
             console.warn('Microphone permission not granted:', err);
             if (micIosInstructions) micIosInstructions.style.display = 'block';
-            showToast('⚠️ Vui lòng cho phép quyền Micro trong Cài đặt Safari / Trình duyệt!');
+            micPermissionModal?.classList.add('active');
+            showToast('⚠️ Vui lòng cho phép quyền Micro trong Cài đặt trình duyệt!');
             return false;
         }
     }
 
-    btnGrantMicPermission?.addEventListener('click', () => {
-        requestMicrophoneAccess();
-    });
-
-    btnDismissMicModal?.addEventListener('click', () => {
-        sessionStorage.setItem('sothuchi_mic_dismissed', 'true');
-        micPermissionModal?.classList.remove('active');
-    });
-
-    closeMicModalBtn?.addEventListener('click', () => {
-        sessionStorage.setItem('sothuchi_mic_dismissed', 'true');
-        micPermissionModal?.classList.remove('active');
-    });
-
-    micPermissionModal?.addEventListener('click', (e) => {
-        if (e.target === micPermissionModal) {
-            sessionStorage.setItem('sothuchi_mic_dismissed', 'true');
-            micPermissionModal?.classList.remove('active');
-        }
-    });
-
-    // Tự động kiểm tra quyền khi mở ứng dụng (bỏ qua nếu đã cấp phép rồi)
-    async function initMicrophonePermissionCheck() {
+    async function ensureMicrophonePermission() {
         if (localStorage.getItem('sothuchi_mic_granted') === 'true') {
-            return;
+            return true;
         }
-
         if (navigator.permissions && navigator.permissions.query) {
             try {
                 const p = await navigator.permissions.query({ name: 'microphone' });
                 if (p.state === 'granted') {
                     localStorage.setItem('sothuchi_mic_granted', 'true');
-                    return;
+                    return true;
                 }
             } catch (e) {}
         }
-
-        // Nếu chưa cấp quyền và chưa bấm "Để sau" trong phiên này -> Hiện modal nhắc nhở sau 1.5 giây
-        setTimeout(() => {
-            if (!sessionStorage.getItem('sothuchi_mic_dismissed') && localStorage.getItem('sothuchi_mic_granted') !== 'true') {
-                micPermissionModal?.classList.add('active');
-            }
-        }, 1200);
+        return await requestMicrophoneAccess();
     }
+    window.ensureMicrophonePermission = ensureMicrophonePermission;
 
-    initMicrophonePermissionCheck();
+    btnGrantMicPermission?.addEventListener('click', async () => {
+        const ok = await requestMicrophoneAccess();
+        if (pendingMicResolve) {
+            const fn = pendingMicResolve;
+            pendingMicResolve = null;
+            fn(ok);
+        }
+    });
+
+    const dismissMicPrompt = () => {
+        sessionStorage.setItem('sothuchi_mic_dismissed', 'true');
+        micPermissionModal?.classList.remove('active');
+        if (pendingMicResolve) {
+            const fn = pendingMicResolve;
+            pendingMicResolve = null;
+            fn(false);
+        }
+    };
+
+    btnDismissMicModal?.addEventListener('click', dismissMicPrompt);
+    closeMicModalBtn?.addEventListener('click', dismissMicPrompt);
+    micPermissionModal?.addEventListener('click', (e) => {
+        if (e.target === micPermissionModal) dismissMicPrompt();
+    });
+
+    // Đồng bộ âm thầm trạng thái quyền mic nếu trình duyệt đã cấp sẵn (KHÔNG tự bật modal lúc tải trang)
+    if (localStorage.getItem('sothuchi_mic_granted') !== 'true' && navigator.permissions?.query) {
+        navigator.permissions.query({ name: 'microphone' }).then(p => {
+            if (p.state === 'granted') localStorage.setItem('sothuchi_mic_granted', 'true');
+        }).catch(() => {});
+    }
 
     // Voice Speech Recognition (Web Speech API)
     let speechRecognitionInstance = null;
@@ -1716,10 +1721,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (isRecording) {
                 speechRecognitionInstance.stop();
             } else {
-                if (localStorage.getItem('sothuchi_mic_granted') !== 'true') {
-                    const granted = await requestMicrophoneAccess();
-                    if (!granted) return;
-                }
+                const granted = await ensureMicrophonePermission();
+                if (!granted) return;
                 try {
                     speechRecognitionInstance.start();
                 } catch (e) {
@@ -1779,10 +1782,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (isSubRecording) {
                     subSpeechInstance.stop();
                 } else {
-                    if (localStorage.getItem('sothuchi_mic_granted') !== 'true') {
-                        const granted = await requestMicrophoneAccess();
-                        if (!granted) return;
-                    }
+                    const granted = await ensureMicrophonePermission();
+                    if (!granted) return;
                     try {
                         subSpeechInstance.start();
                     } catch (e) {
@@ -1907,10 +1908,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function startOfflineAudioRecording() {
         if (isOfflineRecording) return;
 
-        if (localStorage.getItem('sothuchi_mic_granted') !== 'true') {
-            const granted = await requestMicrophoneAccess();
-            if (!granted) return;
-        }
+        const granted = await ensureMicrophonePermission();
+        if (!granted) return;
 
         try {
             offlineCurrentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -2478,9 +2477,9 @@ Quy tắc:
     function updateGeminiStatusUI() {
         const key = (localStorage.getItem('sothuchi_gemini_api_key') || '').trim();
         if (badgeGeminiStatus) {
-            badgeGeminiStatus.textContent = key ? '✓ Đã Bật' : 'Key';
-            badgeGeminiStatus.style.background = key ? '#ecfdf5' : '#ede9fe';
-            badgeGeminiStatus.style.color = key ? '#059669' : '#7c3aed';
+            badgeGeminiStatus.textContent = key ? 'Đã cài' : 'Chưa cài';
+            badgeGeminiStatus.style.background = key ? '#ecfdf5' : '#f1f5f9';
+            badgeGeminiStatus.style.color = key ? '#059669' : '#64748b';
         }
         if (geminiVoiceStatusBadge) {
             if (key) {
@@ -3788,51 +3787,276 @@ Quy tắc:
         }
     });
 
-    // ==================== 4. NHẮC NHỞ GHI CHÚ BUỔI TRƯA (12H) & BUỔI TỐI (21H) ====================
+    // ==================== 4. ALERT NHẮC GIỜ TÙY CHỈNH (TỰ SET NHIỀU KHUNG GIỜ + XIN QUYỀN CHUÔNG) ====================
+    const ALERT_TIMES_STORAGE_KEY = 'sothuchi_alert_times';
     const reminderToggle = document.getElementById('toggleDailyReminder');
-    if (reminderToggle) {
-        reminderToggle.checked = localStorage.getItem('sothuchi_reminder_active') === 'true';
+    const modalAlertMasterToggle = document.getElementById('modalAlertMasterToggle');
+    const alertConfigModal = document.getElementById('alertConfigModal');
+    const alertTimesListContainer = document.getElementById('alertTimesListContainer');
+    const menuAlertTimesSummary = document.getElementById('menuAlertTimesSummary');
+    const notifReminderStatusBadge = document.getElementById('notifReminderStatusBadge');
+    const notifAlertSummaryText = document.getElementById('notifAlertSummaryText');
+    const alertPermStatusHint = document.getElementById('alertPermStatusHint');
+    let editingAlertTimes = [];
 
+    function getAlertTimes() {
+        try {
+            const raw = localStorage.getItem(ALERT_TIMES_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed.filter(item => item && /^\d{2}:\d{2}$/.test(item.time));
+                }
+            }
+        } catch (e) {}
+        return [
+            { id: 'alt_1', time: '12:00', enabled: true },
+            { id: 'alt_2', time: '21:00', enabled: true }
+        ];
+    }
+
+    function saveAlertTimes(list) {
+        const normalized = (list || [])
+            .filter(it => it && /^\d{2}:\d{2}$/.test(it.time))
+            .sort((a, b) => a.time.localeCompare(b.time));
+        localStorage.setItem(ALERT_TIMES_STORAGE_KEY, JSON.stringify(normalized));
+        updateAlertSummaryUI();
+        return normalized;
+    }
+
+    function updateAlertSummaryUI() {
+        const isActive = localStorage.getItem('sothuchi_reminder_active') === 'true';
+        const times = getAlertTimes().filter(t => t.enabled !== false);
+        const timesText = times.length === 0
+            ? 'Chưa đặt giờ'
+            : (times.length <= 2 ? times.map(t => t.time).join(', ') : `${times.length} khung giờ`);
+
+        if (reminderToggle) reminderToggle.checked = isActive;
+        if (modalAlertMasterToggle) modalAlertMasterToggle.checked = isActive;
+
+        if (menuAlertTimesSummary) {
+            menuAlertTimesSummary.textContent = isActive ? timesText : 'Tắt';
+            menuAlertTimesSummary.style.background = isActive ? '#eff6ff' : '#f1f5f9';
+            menuAlertTimesSummary.style.color = isActive ? '#2563eb' : '#64748b';
+        }
+        if (notifReminderStatusBadge) {
+            notifReminderStatusBadge.textContent = isActive ? timesText : 'Đang tắt';
+            notifReminderStatusBadge.style.background = isActive ? '#ecfdf5' : '#f1f5f9';
+            notifReminderStatusBadge.style.color = isActive ? '#059669' : '#64748b';
+        }
+        if (notifAlertSummaryText) {
+            notifAlertSummaryText.textContent = isActive && times.length > 0
+                ? `Đang bật nhắc lúc: ${times.map(t => t.time).join(', ')}. Chạm để chỉnh giờ.`
+                : 'Chạm để cài đặt giờ nhắc chuông theo ý muốn.';
+        }
+        if (alertPermStatusHint) {
+            if (!('Notification' in window)) {
+                alertPermStatusHint.textContent = 'Nhắc chuông trong app (cài Install App để nhận thông báo nền)';
+                alertPermStatusHint.style.color = '#64748b';
+            } else if (Notification.permission === 'granted') {
+                alertPermStatusHint.textContent = '✓ Đã cấp quyền thông báo cho ứng dụng';
+                alertPermStatusHint.style.color = '#059669';
+            } else if (Notification.permission === 'denied') {
+                alertPermStatusHint.textContent = 'Quyền thông báo đang bị chặn trong cài đặt trình duyệt';
+                alertPermStatusHint.style.color = '#dc2626';
+            } else {
+                alertPermStatusHint.textContent = 'Sẽ xin quyền thông báo & chuông khi bật';
+                alertPermStatusHint.style.color = '#64748b';
+            }
+        }
+    }
+
+    async function ensureNotificationPermission() {
+        if (!('Notification' in window)) {
+            showToast('🔔 Đã bật nhắc giờ trong ứng dụng (cài Install App để nhận thông báo nền).');
+            return true;
+        }
+        // Nếu đã cấp quyền cho app rồi thì thôi, không xin lại
+        if (Notification.permission === 'granted') {
+            localStorage.setItem('sothuchi_notif_granted', 'true');
+            return true;
+        }
+        if (Notification.permission === 'denied') {
+            showToast('⚠️ Quyền thông báo đang tắt. Vui lòng bật Thông báo cho trang web trong Cài đặt điện thoại / trình duyệt!');
+            return false;
+        }
+        try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                localStorage.setItem('sothuchi_notif_granted', 'true');
+                return true;
+            }
+            showToast('⚠️ Bạn chưa cấp quyền thông báo chuông cho ứng dụng!');
+            return false;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function renderAlertTimesEditor() {
+        if (!alertTimesListContainer) return;
+        if (editingAlertTimes.length === 0) {
+            alertTimesListContainer.innerHTML = '<div style="text-align: center; padding: 14px; font-size: 12px; color: #94a3b8;">Chưa có khung giờ nào. Bấm "+ Thêm giờ" để tạo.</div>';
+            return;
+        }
+        alertTimesListContainer.innerHTML = editingAlertTimes.map((item, idx) => `
+            <div class="alert-time-row" data-index="${idx}">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="time" class="alert-time-input" value="${item.time}" data-index="${idx}">
+                    <span style="font-size: 12px; font-weight: 600; color: #475569;">Nhắc hằng ngày</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label class="ios-switch" title="Bật/Tắt khung giờ này">
+                        <input type="checkbox" class="alert-row-enable" data-index="${idx}" ${item.enabled !== false ? 'checked' : ''}>
+                        <span class="ios-switch-slider"></span>
+                    </label>
+                    <button type="button" class="btn-remove-alert-row" data-index="${idx}" title="Xóa giờ">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        alertTimesListContainer.querySelectorAll('.alert-time-input').forEach(inp => {
+            inp.addEventListener('change', (e) => {
+                const i = parseInt(e.target.dataset.index, 10);
+                if (editingAlertTimes[i] && e.target.value) {
+                    editingAlertTimes[i].time = e.target.value;
+                }
+            });
+        });
+        alertTimesListContainer.querySelectorAll('.alert-row-enable').forEach(chk => {
+            chk.addEventListener('change', (e) => {
+                const i = parseInt(e.target.dataset.index, 10);
+                if (editingAlertTimes[i]) editingAlertTimes[i].enabled = e.target.checked;
+            });
+        });
+        alertTimesListContainer.querySelectorAll('.btn-remove-alert-row').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const i = parseInt(e.currentTarget.dataset.index, 10);
+                editingAlertTimes.splice(i, 1);
+                renderAlertTimesEditor();
+            });
+        });
+    }
+
+    function openAlertConfigModal() {
+        document.getElementById('settingsMenuPopup')?.classList.remove('active');
+        editingAlertTimes = JSON.parse(JSON.stringify(getAlertTimes()));
+        if (modalAlertMasterToggle) {
+            modalAlertMasterToggle.checked = localStorage.getItem('sothuchi_reminder_active') === 'true';
+        }
+        updateAlertSummaryUI();
+        renderAlertTimesEditor();
+        alertConfigModal?.classList.add('active');
+    }
+    window.openAlertConfigModal = openAlertConfigModal;
+
+    document.getElementById('btnOpenAlertConfig')?.addEventListener('click', openAlertConfigModal);
+    document.getElementById('closeAlertModalBtn')?.addEventListener('click', () => alertConfigModal?.classList.remove('active'));
+    document.getElementById('btnCancelAlertModal')?.addEventListener('click', () => alertConfigModal?.classList.remove('active'));
+    alertConfigModal?.addEventListener('click', (e) => {
+        if (e.target === alertConfigModal) alertConfigModal.classList.remove('active');
+    });
+
+    document.getElementById('btnAddAlertTimeRow')?.addEventListener('click', () => {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        editingAlertTimes.push({
+            id: 'alt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3),
+            time: `${hh}:${mm}`,
+            enabled: true
+        });
+        renderAlertTimesEditor();
+    });
+
+    modalAlertMasterToggle?.addEventListener('change', async () => {
+        if (modalAlertMasterToggle.checked) {
+            const ok = await ensureNotificationPermission();
+            if (!ok) modalAlertMasterToggle.checked = false;
+            updateAlertSummaryUI();
+        }
+    });
+
+    document.getElementById('btnSaveAlertConfig')?.addEventListener('click', async () => {
+        const wantsEnabled = modalAlertMasterToggle ? modalAlertMasterToggle.checked : true;
+        if (wantsEnabled) {
+            const ok = await ensureNotificationPermission();
+            if (!ok) return;
+            localStorage.setItem('sothuchi_reminder_active', 'true');
+        } else {
+            localStorage.setItem('sothuchi_reminder_active', 'false');
+        }
+        const saved = saveAlertTimes(editingAlertTimes);
+        alertConfigModal?.classList.remove('active');
+        const activeCount = saved.filter(t => t.enabled !== false).length;
+        showToast(wantsEnabled
+            ? `🔔 Đã lưu Alert (${activeCount} khung giờ nhắc hằng ngày)!`
+            : '🔕 Đã tắt Alert nhắc giờ.');
+    });
+
+    if (reminderToggle) {
         reminderToggle.addEventListener('change', async () => {
             if (reminderToggle.checked) {
-                if (!("Notification" in window)) {
-                    showToast('⚠️ Trình duyệt không hỗ trợ Web Notification!');
-                    reminderToggle.checked = false;
-                    return;
-                }
-
-                if (Notification.permission === 'default') {
-                    const perm = await Notification.requestPermission();
-                    if (perm !== 'granted') {
-                        showToast('⚠️ Bạn đã từ chối cấp quyền thông báo!');
-                        reminderToggle.checked = false;
-                        localStorage.setItem('sothuchi_reminder_active', 'false');
-                        return;
-                    }
-                } else if (Notification.permission === 'denied') {
-                    showToast('⚠️ Vui lòng bật quyền thông báo trong cài đặt trình duyệt!');
+                const ok = await ensureNotificationPermission();
+                if (!ok) {
                     reminderToggle.checked = false;
                     localStorage.setItem('sothuchi_reminder_active', 'false');
+                    updateAlertSummaryUI();
                     return;
                 }
-
                 localStorage.setItem('sothuchi_reminder_active', 'true');
-                showToast('🔔 Đã bật nhắc nhở "Đến giờ ghi chú" lúc 12:00 trưa & 21:00 tối!');
+                updateAlertSummaryUI();
+                const activeTimes = getAlertTimes().filter(t => t.enabled !== false).map(t => t.time).join(', ');
+                showToast(activeTimes ? `🔔 Đã bật Alert (${activeTimes})` : '🔔 Đã bật Alert!');
             } else {
                 localStorage.setItem('sothuchi_reminder_active', 'false');
-                showToast('🔕 Đã tắt nhắc nhở hàng ngày.');
+                updateAlertSummaryUI();
+                showToast('🔕 Đã tắt Alert.');
             }
         });
     }
 
-    function triggerReminderNotification(title, body) {
-        // 1. Web Browser Notification
-        if ("Notification" in window && Notification.permission === 'granted') {
+    updateAlertSummaryUI();
+
+    function playAlertBellChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const playTone = (freq, startOffset, dur) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+                gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + startOffset + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + startOffset);
+                osc.stop(ctx.currentTime + startOffset + dur);
+            };
+            playTone(880, 0, 0.25);
+            playTone(1174.66, 0.16, 0.35);
+            setTimeout(() => { try { ctx.close(); } catch (e) {} }, 800);
+        } catch (e) {}
+    }
+
+    function triggerReminderNotification(title, body, tagKey = 'sothuchi-alert') {
+        playAlertBellChime();
+        try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+
+        if ('Notification' in window && Notification.permission === 'granted') {
             try {
                 const notif = new Notification(title, {
                     body: body,
                     icon: 'icons/icon-192.png',
-                    badge: 'icons/icon-192.png'
+                    badge: 'icons/icon-192.png',
+                    tag: tagKey,
+                    renotify: true,
+                    silent: false
                 });
                 notif.onclick = () => {
                     window.focus();
@@ -3843,46 +4067,56 @@ Quy tắc:
             }
         }
 
-        // 2. In-App Toast Alert
-        showToast(`${title}\n${body}`);
+        showToast(`${title} — ${body}`);
     }
 
     function checkDailyReminders() {
         if (localStorage.getItem('sothuchi_reminder_active') !== 'true') return;
 
+        const times = getAlertTimes().filter(t => t.enabled !== false);
+        if (times.length === 0) return;
+
         const now = new Date();
-        const hours = now.getHours();
-        const minutes = now.getMinutes();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
         const todayKey = Utils.getLocalDateString(now);
 
-        // 1. Mốc 12h trưa (12:00 -> 12:15)
-        if (hours === 12 && minutes < 15) {
-            if (localStorage.getItem('sothuchi_last_reminder_12') !== todayKey) {
-                localStorage.setItem('sothuchi_last_reminder_12', todayKey);
+        let firedMap = {};
+        try {
+            firedMap = JSON.parse(localStorage.getItem('sothuchi_alert_fired_map') || '{}');
+        } catch (e) {}
+
+        let changed = false;
+        for (const item of times) {
+            const [hhStr, mmStr] = item.time.split(':');
+            const targetMinutes = parseInt(hhStr, 10) * 60 + parseInt(mmStr, 10);
+            const fireKey = `${todayKey}_${item.time}`;
+
+            if (!firedMap[fireKey] && nowMinutes >= targetMinutes && nowMinutes < targetMinutes + 15) {
+                firedMap[fireKey] = true;
+                changed = true;
                 triggerReminderNotification(
-                    '⏰ Sổ Thu Chi - Đến giờ ghi chú! (12:00 Trưa)',
-                    'Nghỉ trưa rồi! Bạn có khoản ăn trưa, cà phê nào cần ghi chép lại không?'
+                    `⏰ Alert (${item.time}) - Sổ Thu Chi`,
+                    'Đến giờ ghi chép thu chi rồi Sếp ơi! Chạm để nhập nhanh trong 3 giây.',
+                    `sothuchi-alert-${item.time}`
                 );
             }
         }
 
-        // 2. Mốc 21h tối (21:00 -> 21:15)
-        if (hours === 21 && minutes < 15) {
-            if (localStorage.getItem('sothuchi_last_reminder_21') !== todayKey) {
-                localStorage.setItem('sothuchi_last_reminder_21', todayKey);
-                triggerReminderNotification(
-                    '🌙 Sổ Thu Chi - Đến giờ ghi chú! (21:00 Tối)',
-                    'Đã 21h tối rồi! Hãy dành 30 giây tổng kết lại các khoản thu chi hôm nay nhé!'
-                );
+        if (changed) {
+            // Chỉ giữ lại log của hôm nay cho gọn localStorage
+            const cleanMap = {};
+            for (const [k, v] of Object.entries(firedMap)) {
+                if (k.startsWith(todayKey + '_')) cleanMap[k] = v;
             }
+            try { localStorage.setItem('sothuchi_alert_fired_map', JSON.stringify(cleanMap)); } catch (e) {}
         }
     }
 
-    setInterval(checkDailyReminders, 30000);
+    setInterval(checkDailyReminders, 20000);
     setTimeout(checkDailyReminders, 2000);
 
     // ==================== OFFLINE MANAGER (TỰ ĐỘNG TẢI NỀN VỀ MÁY) ====================
-    const activeAppVer = window.CURRENT_APP_VERSION || '1.8.4';
+    const activeAppVer = window.CURRENT_APP_VERSION || '1.8.6';
     window.OfflineManager = {
         cacheName: 'sothuchi-offline-v' + activeAppVer,
         assets: [
@@ -3961,6 +4195,11 @@ Quy tắc:
 
     // ==================== PWA INSTALL PROMPT HANDLER ====================
     let deferredPwaPrompt = null;
+    const btnInstallPwaEl = document.getElementById('btnInstallPwa');
+    const isStandaloneApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (isStandaloneApp && btnInstallPwaEl) {
+        btnInstallPwaEl.style.display = 'none';
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
@@ -3970,6 +4209,7 @@ Quy tắc:
 
     window.addEventListener('appinstalled', () => {
         deferredPwaPrompt = null;
+        if (btnInstallPwaEl) btnInstallPwaEl.style.display = 'none';
         showToast('🎉 Đã cài đặt Sổ Thu Chi vào màn hình chính thành công!');
     });
 
