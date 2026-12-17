@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điều khoản sử dụng — Sổ Thu Chi</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.png?v=4.0">
+    <link rel="stylesheet" href="libs/fontawesome.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px 16px 48px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.65;
+            font-size: 14px;
+        }
+        .legal-wrap {
+            max-width: 820px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        }
+        .legal-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #2563eb;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 13.5px;
+        }
+        .back-link:hover { text-decoration: underline; }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+        .updated-tag { font-size: 12.5px; color: #64748b; margin-bottom: 20px; }
+        h2 { font-size: 16px; color: #0f172a; margin: 22px 0 8px; display: flex; align-items: center; gap: 8px; }
+        h2 i { color: #2563eb; }
+        ul { margin: 6px 0 12px; padding-left: 20px; }
+        li { margin-bottom: 6px; }
+        .legal-footer {
+            margin-top: 28px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .legal-footer a { color: #2563eb; text-decoration: none; font-weight: 600; }
+        .legal-footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="legal-wrap">
+        <div class="legal-topbar">
+            <a class="back-link" href="/"><i class="fa-solid fa-arrow-left"></i> Quay lại Sổ Thu Chi</a>
+            <a class="back-link" href="/privacy">Chính sách quyền riêng tư <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+
+        <h1>Điều khoản sử dụng</h1>
+        <div class="updated-tag">Cập nhật lần cuối: 17/12/2026 • Ứng dụng web Sổ Thu Chi</div>
+
+        <p>Khi truy cập và sử dụng ứng dụng Sổ Thu Chi, bạn đồng ý tuân thủ các điều khoản minh bạch dưới đây.</p>
+
+        <h2><i class="fa-solid fa-circle-check"></i> 1. Mục đích &amp; Phạm vi sử dụng</h2>
+        <ul>
+            <li>Sổ Thu Chi là công cụ ghi chép, thống kê và quản lý thu chi cá nhân hoặc gia đình theo nhóm chia sẻ.</li>
+            <li>Bạn hoàn toàn tự chịu trách nhiệm đối với nội dung giao dịch, hóa đơn và dữ liệu bạn nhập hoặc tải lên ứng dụng.</li>
+        </ul>
+
+        <h2><i class="fa-solid fa-robot"></i> 2. Tính năng AI &amp; Độ chính xác số liệu</h2>
+        <ul>
+            <li>Tính năng nhận diện giọng nói và quét hóa đơn sử dụng Google Gemini API do bạn tự cung cấp khóa (BYOK — Bring Your Own Key).</li>
+            <li>Kết quả AI bóc tách từ ảnh/PDF hoặc âm thanh chỉ mang tính hỗ trợ; bạn cần rà soát lại số tiền, danh mục và ghi chú trước khi bấm lưu vào sổ.</li>
+            <li>Mọi chi phí hoặc giới hạn lượt gọi API phát sinh từ khóa Gemini cá nhân thuộc trách nhiệm quản lý hạn mức của bạn trên Google AI Studio / Google Cloud.</li>
+        </ul>
+
+        <h2><i class="fa-solid fa-user-shield"></i> 3. An toàn API Key &amp; Thiết bị</h2>
+        <ul>
+            <li>Không nhập API Key hoặc đăng nhập tài khoản trên thiết bị công cộng, trình duyệt lạ mà không đăng xuất hoặc không bấm <b>Xóa Key</b> sau khi dùng.</li>
+            <li>Bạn nên chủ động sao lưu dữ liệu định kỳ bằng nút <b>Backup</b> (JSON) hoặc xuất <b>Excel</b> nếu sử dụng ở Chế độ Khách (lưu cục bộ trên trình duyệt).</li>
+        </ul>
+
+        <h2><i class="fa-solid fa-share-nodes"></i> 4. Quyền riêng tư &amp; Thay đổi điều khoản</h2>
+        <ul>
+            <li>Các nội dung về lưu trữ, xóa dữ liệu, EXIF hóa đơn và nhà cung cấp hạ tầng được quy định chi tiết tại <a href="/privacy">Chính sách quyền riêng tư</a>.</li>
+            <li>Chúng tôi có thể cập nhật tính năng và điều khoản theo từng phiên bản để nâng cao độ an toàn và trải nghiệm sử dụng.</li>
+        </ul>
+
+        <div class="legal-footer">
+            <span>Sổ Thu Chi — Quản lý tài chính cá nhân &amp; gia đình</span>
+            <div>
+                <a href="/">Trang chủ</a> &bull; <a href="/privacy">Chính sách quyền riêng tư</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

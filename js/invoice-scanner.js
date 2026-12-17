@@ -20,12 +20,189 @@ const InvoiceScanner = {
     lastBase64: null,
     isScanning: false,
     _pendingMediaAction: null,
+    _cameraStream: null,
+    _cameraFacingMode: 'environment',
 
     // Khởi tạo các sự kiện toàn cục
     init() {
         this.bindGlobalEvents();
         this.bindCameraPermissionModal();
+        this.bindInAppCameraEvents();
         this.checkServerStatus();
+        this.checkPendingCameraReturnRecovery();
+    },
+
+    checkPendingCameraReturnRecovery() {
+        try {
+            const rawTs = sessionStorage.getItem('sothuchi_pending_scan_return');
+            if (!rawTs) return;
+            sessionStorage.removeItem('sothuchi_pending_scan_return');
+            const ageMs = Date.now() - Number(rawTs);
+            if (ageMs >= 0 && ageMs < 90000) {
+                setTimeout(() => {
+                    this.openModal();
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('⚠️ Trình duyệt vừa tải lại khi dùng cam ngoài. Bấm Chụp Bằng Camera để chụp trực tiếp trong app!', 5000);
+                    }
+                }, 350);
+            }
+        } catch (e) {}
+    },
+
+    _openNativePicker(inputId) {
+        try {
+            window.__pendingMediaPickerReturn = true;
+            sessionStorage.setItem('sothuchi_pending_scan_return', String(Date.now()));
+            const onFocusCleanup = () => {
+                window.removeEventListener('focus', onFocusCleanup);
+                setTimeout(() => {
+                    window.__pendingMediaPickerReturn = false;
+                    sessionStorage.removeItem('sothuchi_pending_scan_return');
+                }, 600);
+            };
+            window.addEventListener('focus', onFocusCleanup, { once: true });
+        } catch (e) {}
+        document.getElementById(inputId)?.click();
+    },
+
+    bindInAppCameraEvents() {
+        const modal = document.getElementById('inAppCameraModal');
+        document.getElementById('closeInAppCameraBtn')?.addEventListener('click', () => this.closeInAppCameraModal());
+        document.getElementById('btnSwitchCameraFacing')?.addEventListener('click', () => {
+            this._cameraFacingMode = this._cameraFacingMode === 'environment' ? 'user' : 'environment';
+            this.startInAppCameraStream();
+        });
+        document.getElementById('btnCaptureCameraPhoto')?.addEventListener('click', () => this.captureFromInAppCamera());
+        document.getElementById('btnCameraPickGallery')?.addEventListener('click', () => {
+            this.closeInAppCameraModal();
+            this._openNativePicker('fileInvoiceInput');
+        });
+        document.getElementById('btnCameraNativeFallback')?.addEventListener('click', () => {
+            this.closeInAppCameraModal();
+            this._openNativePicker('cameraInvoiceInput');
+        });
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) this.closeInAppCameraModal();
+        });
+    },
+
+    stopInAppCameraStream() {
+        if (this._cameraStream) {
+            try {
+                this._cameraStream.getTracks().forEach(t => t.stop());
+            } catch (e) {}
+            this._cameraStream = null;
+        }
+        const video = document.getElementById('inAppCameraVideo');
+        if (video) {
+            try { video.srcObject = null; } catch (e) {}
+        }
+    },
+
+    closeInAppCameraModal() {
+        this.stopInAppCameraStream();
+        document.getElementById('inAppCameraModal')?.classList.remove('active');
+    },
+
+    async startInAppCameraStream() {
+        this.stopInAppCameraStream();
+        const video = document.getElementById('inAppCameraVideo');
+        if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('CAMERA_UNSUPPORTED');
+        }
+        const facing = this._cameraFacingMode || 'environment';
+        const attempts = [
+            { video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+            { video: { facingMode: facing }, audio: false },
+            { video: true, audio: false }
+        ];
+        let stream = null;
+        let lastErr = null;
+        for (const constraints of attempts) {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                break;
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+        if (!stream) {
+            throw lastErr || new Error('CAMERA_UNAVAILABLE');
+        }
+        this._cameraStream = stream;
+        localStorage.setItem('sothuchi_camera_granted', 'true');
+        localStorage.setItem('sothuchi_photo_access_ack', 'true');
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+    },
+
+    async openInAppCamera() {
+        const camModal = document.getElementById('inAppCameraModal');
+        const scanModal = document.getElementById('invoiceScanModal');
+        if (scanModal) {
+            scanModal.classList.add('active');
+            document.body.classList.add('modal-open');
+        }
+        if (!camModal || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this._openNativePicker('cameraInvoiceInput');
+            return;
+        }
+        camModal.classList.add('active');
+        try {
+            await this.startInAppCameraStream();
+        } catch (err) {
+            console.warn('[InvoiceScanner] WebRTC Camera fallback:', err);
+            this.closeInAppCameraModal();
+            if (typeof window.showToast === 'function') {
+                window.showToast('📷 Chuyển sang máy ảnh thiết bị...');
+            }
+            this._openNativePicker('cameraInvoiceInput');
+        }
+    },
+
+    async captureFromInAppCamera() {
+        const video = document.getElementById('inAppCameraVideo');
+        const canvas = document.getElementById('inAppCameraCanvas');
+        if (!video || !canvas) return;
+
+        let vw = video.videoWidth || 0;
+        let vh = video.videoHeight || 0;
+        if (!vw || !vh) {
+            await new Promise(r => setTimeout(r, 250));
+            vw = video.videoWidth || 0;
+            vh = video.videoHeight || 0;
+        }
+        if (!vw || !vh) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('⏳ Camera đang khởi tạo, vui lòng bấm chụp lại sau 1 giây!');
+            }
+            return;
+        }
+
+        const maxEdge = 1600;
+        const scale = Math.min(1, maxEdge / Math.max(vw, vh));
+        canvas.width = Math.max(1, Math.round(vw * scale));
+        canvas.height = Math.max(1, Math.round(vh * scale));
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+        if (!blob) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('⚠️ Không thể lưu khung hình, thử lại giúp Sếp nhé!');
+            }
+            return;
+        }
+
+        this.closeInAppCameraModal();
+        const scanModal = document.getElementById('invoiceScanModal');
+        if (scanModal) {
+            scanModal.classList.add('active');
+            document.body.classList.add('modal-open');
+        }
+        const filename = `camera_bill_${Date.now()}.jpg`;
+        await this.processBlobFile(blob, filename);
     },
 
     bindCameraPermissionModal() {
@@ -114,32 +291,32 @@ const InvoiceScanner = {
 
     triggerSelectFile() {
         if (this.hasCameraOrPhotoPermission(false)) {
-            document.getElementById('fileInvoiceInput')?.click();
+            this._openNativePicker('fileInvoiceInput');
             return;
         }
         this.checkBrowserCameraGrantedAsync().then((granted) => {
             if (granted) {
-                document.getElementById('fileInvoiceInput')?.click();
+                this._openNativePicker('fileInvoiceInput');
                 return;
             }
-            this._pendingMediaAction = () => document.getElementById('fileInvoiceInput')?.click();
+            this._pendingMediaAction = () => this._openNativePicker('fileInvoiceInput');
             document.getElementById('cameraPermissionModal')?.classList.add('active');
         });
     },
 
     triggerCameraCapture() {
         if (this.hasCameraOrPhotoPermission(true)) {
-            document.getElementById('cameraInvoiceInput')?.click();
+            this.openInAppCamera();
             return;
         }
         this.checkBrowserCameraGrantedAsync().then((granted) => {
             if (granted) {
-                document.getElementById('cameraInvoiceInput')?.click();
+                this.openInAppCamera();
                 return;
             }
             this._pendingMediaAction = (mode) => {
-                if (mode === 'camera') document.getElementById('cameraInvoiceInput')?.click();
-                else document.getElementById('fileInvoiceInput')?.click();
+                if (mode === 'camera') this.openInAppCamera();
+                else this._openNativePicker('fileInvoiceInput');
             };
             document.getElementById('cameraPermissionModal')?.classList.add('active');
         });
@@ -271,10 +448,18 @@ const InvoiceScanner = {
 
     // Xử lý khi người dùng chọn file từ máy tính / điện thoại
     handleFileInput(input) {
+        try {
+            window.__pendingMediaPickerReturn = false;
+            sessionStorage.removeItem('sothuchi_pending_scan_return');
+        } catch (e) {}
         if (!input.files || input.files.length === 0) return;
         const file = input.files[0];
-        this.processBlobFile(file, file.name);
-        input.value = ''; // Reset input để có thể chọn lại cùng 1 file
+        const scanModal = document.getElementById('invoiceScanModal');
+        if (scanModal && !scanModal.classList.contains('active')) {
+            this.openModal();
+        }
+        this.processBlobFile(file, file.name || `invoice_${Date.now()}.jpg`);
+        setTimeout(() => { try { input.value = ''; } catch (e) {} }, 0);
     },
 
     // Xử lý kéo thả (Drag and Drop)
@@ -305,14 +490,81 @@ const InvoiceScanner = {
         }
     },
 
+    async sanitizeAndOptimizeImage(file) {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+            return file;
+        }
+        try {
+            const objUrl = URL.createObjectURL(file);
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const im = new Image();
+                    im.onload = () => resolve(im);
+                    im.onerror = reject;
+                    im.src = objUrl;
+                });
+                const maxEdge = 1600;
+                const scale = Math.min(1, maxEdge / Math.max(img.width || 1, img.height || 1));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+                canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                // Vẽ lại lên canvas để xóa toàn bộ EXIF / tọa độ GPS và nén gọn
+                const sanitized = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.88));
+                return sanitized || file;
+            } finally {
+                URL.revokeObjectURL(objUrl);
+            }
+        } catch (e) {
+            return file;
+        }
+    },
+
+    async ensureScanPrivacyConsent() {
+        if (localStorage.getItem('sothuchi_scan_consent_ack') === 'true') {
+            return true;
+        }
+        if (typeof window.showCustomConfirm !== 'function') {
+            localStorage.setItem('sothuchi_scan_consent_ack', 'true');
+            return true;
+        }
+        const res = await window.showCustomConfirm({
+            title: 'Xác nhận gửi hóa đơn tới Google Gemini?',
+            message: 'Ảnh hóa đơn được tự động xóa metadata EXIF/vị trí trên máy trước khi gửi trực tiếp tới Google Gemini qua API Key của bạn. Trang không lưu giữ ảnh gốc lên máy chủ.',
+            okText: 'Đồng ý & Quét',
+            okColor: '#2563eb',
+            icon: 'fa-solid fa-shield-halved',
+            iconBg: '#eff6ff',
+            iconColor: '#2563eb'
+        });
+        if (res && res.confirmed) {
+            localStorage.setItem('sothuchi_scan_consent_ack', 'true');
+            return true;
+        }
+        return false;
+    },
+
     // Đọc file Blob và tiến hành quét
     async processBlobFile(file, filename) {
+        if (!file) return;
+        const scanModal = document.getElementById('invoiceScanModal');
+        if (scanModal) {
+            scanModal.classList.add('active');
+            document.body.classList.add('modal-open');
+        }
         this.lastFile = file;
         this.currentRotation = 0;
-        this.showLoading(`Đang nạp tệp: ${filename}...`);
+        this.showLoading(`Đang chuẩn bị ảnh & xóa EXIF: ${filename}...`);
 
         try {
-            await this.executeScan(file, filename, this.currentRotation);
+            const optimizedFile = await this.sanitizeAndOptimizeImage(file);
+            this.lastFile = optimizedFile;
+            const status = await this.executeScan(optimizedFile, filename, this.currentRotation);
+            if (status === 'CANCELLED_CONSENT') {
+                this.hideLoading();
+                this.showEmptyDropZone();
+            }
         } catch (err) {
             this.hideLoading();
             this.showEmptyDropZone();
@@ -336,6 +588,17 @@ const InvoiceScanner = {
 
     // Thực hiện quét hóa đơn qua Backend hoặc Client-Side AI
     async executeScan(file, filename, rotation = 0) {
+        if (!this.isLocalBackendAvailable() && !this.getGeminiApiKey()) {
+            const err = new Error('Chưa có API Key');
+            err.code = 'NO_GEMINI_API_KEY';
+            throw err;
+        }
+
+        const consented = await this.ensureScanPrivacyConsent();
+        if (!consented) {
+            return 'CANCELLED_CONSENT';
+        }
+
         this.showLoading('Đang phân tích hình ảnh & đối soát số học VND...');
 
         // 1. Thử gửi lên Python Backend nếu đang chạy localhost/port 5188

@@ -1,6 +1,6 @@
 # PROGRESS — Sổ Thu Chi Thông Minh
 
-- **Cập nhật gần nhất**: 2026-12-17 (v1.8.7 — Deploy live `https://thuchivn.netlify.app`)
+- **Cập nhật gần nhất**: 2026-12-17 (v1.8.8 — Deploy live `https://thuchivn.netlify.app`)
 - **Ưu tiên trong sổ**: P2 - xác minh còn sống hay lưu trữ
 - **File neo hiện có**: README.md
 
@@ -11,6 +11,7 @@
 - [x] Làm gọn toàn bộ tooltip & bổ sung compact custom tooltip pill trên Desktop (`v1.8.5`).
 - [x] Làm gọn Menu Tài khoản (Share, Logs, Alert đa khung giờ, API KEY, Record Draft, Backup/Restore, Install App, nút Excel), bổ sung xin quyền thông minh 1 lần cho Alert, Micro và Camera/Ảnh (`v1.8.6`).
 - [x] Thông báo thiếu API Key 2 dòng kèm nút thao tác nhanh `Cài ngay` & loại bỏ hoàn toàn nhãn `QuickPick` (`v1.8.7`).
+- [x] Sửa lỗi chụp ảnh mobile bị văng về màn hình chính: bổ sung Camera trực tiếp trong app (`#inAppCameraModal`), xóa EXIF/GPS & nén ảnh, xác nhận trước khi gửi AI, bổ sung `/privacy`, `/terms`, CSP/security headers & thông báo minh bạch (`v1.8.8`).
 
 ## Đang thực hiện / Tiếp theo
 - [ ] Pha 1: đọc SYSTEM.md/README.md (nếu có), chốt dự án làm gì, đang dừng ở đâu, blocker hiện tại; xác minh còn sống hay chuyển lưu trữ.

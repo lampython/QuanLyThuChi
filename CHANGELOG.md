@@ -1,5 +1,10 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh
 
+## 2026-12-17 (v1.8.8)
+- Khắc phục lỗi chụp ảnh trên điện thoại tự thoát về màn hình chính: tích hợp Camera chụp hóa đơn trực tiếp ngay trong ứng dụng (`#inAppCameraModal` via `getUserMedia`) để không bị Android/PWA kill tab khi mở app Camera hệ thống.
+- Tự động vẽ lại qua Canvas để xóa sạch siêu dữ liệu EXIF/vị trí & nén gọn ảnh hóa đơn về tối đa `1600px` (`JPEG 0.88`), thêm xác nhận đồng ý trước lần gửi đầu tiên tới Google Gemini, chặn SW tự reload giữa chừng khi đang thao tác Camera/Quét bill.
+- Bổ sung trang `/privacy`, `/terms`, thông báo minh bạch API Key / Supabase / phân quyền / cam kết file Backup & Excel không chứa Key, kèm header bảo mật & CSP trong `_headers`.
+
 ## 2026-12-17 (v1.8.7)
 - Nâng cấp thông báo thiếu API Key khi quét hóa đơn thành toast 2 dòng gọn gàng (`Chưa có API Key` + nút `Cài ngay` màu xanh nhỏ hơn bấm mở thẳng hộp nhập `API KEY`).
 - Gỡ bỏ toàn bộ nhãn/chú thích `QuickPick` thừa trên giao diện Quét Hóa Đơn & Bill AI và mã nguồn.

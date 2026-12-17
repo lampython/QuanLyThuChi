@@ -1,17 +1,19 @@
-// Sổ Thu Chi - Service Worker v1.8.7 (Silent Network-First Auto-Update Architecture)
-const CACHE_NAME = 'sothuchi-offline-v1.8.7';
+// Sổ Thu Chi - Service Worker v1.8.8 (Silent Network-First Auto-Update Architecture)
+const CACHE_NAME = 'sothuchi-offline-v1.8.8';
 
 const OFFLINE_URLS = [
     '/',
     '/index.html',
+    '/privacy.html',
+    '/terms.html',
     '/manifest.json',
     '/favicon.ico',
-    '/css/styles.css?v=1.8.7',
-    '/js/utils.js?v=1.8.7',
-    '/js/data.js?v=1.8.7',
-    '/js/supabase-config.js?v=1.8.7',
-    '/js/invoice-scanner.js?v=1.8.7',
-    '/js/app.js?v=1.8.7',
+    '/css/styles.css?v=1.8.8',
+    '/js/utils.js?v=1.8.8',
+    '/js/data.js?v=1.8.8',
+    '/js/supabase-config.js?v=1.8.8',
+    '/js/invoice-scanner.js?v=1.8.8',
+    '/js/app.js?v=1.8.8',
     '/libs/fontawesome.min.css',
     '/libs/chart.min.js',
     '/libs/exceljs.min.js',
@@ -99,8 +101,12 @@ self.addEventListener('fetch', (event) => {
                         clearTimeout(timer);
 
                         if (networkResponse && networkResponse.status === 200) {
-                            cache.put('/index.html', networkResponse.clone());
-                            cache.put('/', networkResponse.clone());
+                            if (url.pathname === '/' || url.pathname === '/index.html') {
+                                cache.put('/index.html', networkResponse.clone());
+                                cache.put('/', networkResponse.clone());
+                            } else {
+                                cache.put(event.request, networkResponse.clone());
+                            }
                             return networkResponse;
                         }
                     } catch (e) {

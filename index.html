@@ -34,7 +34,7 @@
     <script src="libs/supabase.min.js"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=1.8.7">
+    <link rel="stylesheet" href="css/styles.css?v=1.8.8">
     
     
     <!-- Responsive Desktop + iOS Cupertino Mobile & Quick Voice Magic Styles -->
@@ -2085,6 +2085,14 @@
                     </select>
                 </div>
             </div>
+
+            <div style="margin-top: 12px; padding: 6px 4px 12px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 11.5px; color: #94a3b8;">
+                <a href="/privacy" style="color: #64748b; text-decoration: none; font-weight: 600;">Quyền riêng tư</a>
+                <span>&bull;</span>
+                <a href="/terms" style="color: #64748b; text-decoration: none; font-weight: 600;">Điều khoản</a>
+                <span>&bull;</span>
+                <span>Backup &amp; Excel không chứa API Key</span>
+            </div>
         </main>
 
         <!-- ==================== 5. BOTTOM NAVIGATION BAR 5 NÚT CHUẨN IOS ==================== -->
@@ -2394,6 +2402,12 @@
                     <button type="submit" class="btn-email-submit" id="btnAuthSubmit" style="margin-top: 6px;">
                         <span id="btnAuthSubmitText">Đăng Nhập</span>
                     </button>
+
+                    <div style="margin-top: 10px; font-size: 11px; color: #64748b; line-height: 1.45; text-align: center;">
+                        Đăng nhập &amp; đồng bộ đám mây qua <b>Supabase</b> (chế độ Khách chỉ lưu trên thiết bị).
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Quyền riêng tư</a> &bull;
+                        <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Điều khoản</a>
+                    </div>
                 </form>
             </div>
         </div>
@@ -2513,6 +2527,9 @@
                         </thead>
                         <tbody id="membersTableBody"></tbody>
                     </table>
+                </div>
+                <div style="margin-top: 10px; font-size: 11.5px; color: #64748b; line-height: 1.45;">
+                    <b>Phân quyền:</b> Chủ sổ toàn quyền quản lý &amp; xóa sổ &bull; <b>Quản trị</b> quản lý giao dịch &bull; <b>Ghi chép</b> chỉ thêm mới &bull; <b>Người xem</b> chỉ xem.
                 </div>
             </div>
         </div>
@@ -2865,10 +2882,14 @@
                 </div>
 
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 11.5px; color: #475569; line-height: 1.5;">
-                    💡 <b>Miễn phí 100%:</b> Bạn có thể tạo API Key hoàn toàn miễn phí từ Google tại:
-                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: #7c3aed; font-weight: 700; text-decoration: underline; display: block; margin-top: 4px;">
-                        👉 aistudio.google.com/app/apikey <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i>
-                    </a>
+                    🔒 <b>Lưu cục bộ trên thiết bị:</b> Key chỉ lưu tại <code>localStorage</code> trình duyệt này (không mã hóa bổ sung, không lưu lên máy chủ trang) và gửi <b>trực tiếp tới Google Gemini</b>.
+                    <br>⚠️ Tránh nhập trên máy công cộng; nên tạo Key riêng, giới hạn hạn mức &amp; thu hồi hoặc bấm <b>Xóa Key</b> bất kỳ lúc nào:
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: #7c3aed; font-weight: 700; text-decoration: underline;">
+                            👉 aistudio.google.com/app/apikey <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i>
+                        </a>
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Quyền riêng tư</a>
+                    </div>
                 </div>
 
                 <div id="geminiTestStatusBox" style="display: none; margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;"></div>
@@ -3125,7 +3146,7 @@
                     <input type="file" id="cameraInvoiceInput" accept="image/*" capture="environment" style="display: none;" onchange="InvoiceScanner.handleFileInput(this)">
 
                     <div class="drop-zone-shortcut-hint">
-                        <span>💡 Mẹo nhanh: Nhấn phím tắt <span class="kbd-shortcut">Ctrl</span> + <span class="kbd-shortcut">V</span> để dán ảnh hóa đơn từ bộ nhớ tạm</span>
+                        <span>💡 Mẹo nhanh: Nhấn <span class="kbd-shortcut">Ctrl</span> + <span class="kbd-shortcut">V</span> để dán ảnh • Tự động xóa dữ liệu vị trí (EXIF) trước khi gửi trực tiếp tới Google Gemini (<a href="/privacy" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color: #2563eb; font-weight: 600;">Chi tiết</a>)</span>
                     </div>
                 </div>
 
@@ -3290,6 +3311,47 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 16.5: IN-APP CAMERA CAPTURE (CHỐNG KILL TAB TRÊN MOBILE) ==================== -->
+    <div class="modal-overlay" id="inAppCameraModal" style="z-index: 100050 !important; background: rgba(2, 6, 23, 0.92);">
+        <div class="inapp-camera-shell">
+            <div class="inapp-camera-topbar">
+                <span class="inapp-camera-title">
+                    <i class="fa-solid fa-camera"></i> Chụp Hóa Đơn
+                </span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" class="btn-camera-tool" id="btnSwitchCameraFacing" title="Đảo camera">
+                        <i class="fa-solid fa-camera-rotate"></i>
+                    </button>
+                    <button type="button" class="btn-camera-tool" id="closeInAppCameraBtn" title="Đóng">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="inapp-camera-stage">
+                <video id="inAppCameraVideo" autoplay playsinline muted></video>
+                <div class="inapp-camera-guide">
+                    <span class="inapp-camera-guide-hint">Đặt hóa đơn vừa khung hình rồi bấm Chụp</span>
+                </div>
+                <canvas id="inAppCameraCanvas" style="display: none;"></canvas>
+            </div>
+
+            <div class="inapp-camera-controls">
+                <button type="button" class="btn-camera-side" id="btnCameraPickGallery" title="Chọn ảnh có sẵn">
+                    <i class="fa-regular fa-images"></i>
+                    <span>Thư viện</span>
+                </button>
+                <button type="button" class="btn-camera-shutter" id="btnCaptureCameraPhoto" title="Chụp ảnh hóa đơn">
+                    <span class="btn-camera-shutter-inner"></span>
+                </button>
+                <button type="button" class="btn-camera-side" id="btnCameraNativeFallback" title="Camera hệ thống">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>Cam máy</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     
 
     <!-- Toast Notification (Fluent / iOS Pill, z-index cao hơn mọi modal) -->
@@ -3306,16 +3368,16 @@
         </button>
     </div>
 
-    <!-- JavaScript Files (Cache Buster v1.8.7) -->
-    <script src="js/utils.js?v=1.8.7"></script>
-    <script src="js/data.js?v=1.8.7"></script>
-    <script src="js/supabase-config.js?v=1.8.7"></script>
-    <script src="js/invoice-scanner.js?v=1.8.7"></script>
-    <script src="js/app.js?v=1.8.7"></script>
+    <!-- JavaScript Files (Cache Buster v1.8.8) -->
+    <script src="js/utils.js?v=1.8.8"></script>
+    <script src="js/data.js?v=1.8.8"></script>
+    <script src="js/supabase-config.js?v=1.8.8"></script>
+    <script src="js/invoice-scanner.js?v=1.8.8"></script>
+    <script src="js/app.js?v=1.8.8"></script>
 
     <!-- PWA Offline-First Service Worker & Silent Auto-Update Engine -->
     <script>
-        window.CURRENT_APP_VERSION = '1.8.7';
+        window.CURRENT_APP_VERSION = '1.8.8';
 
         // Dọn query param tạm sau khi tự động reload cập nhật
         if (window.location.search && (window.location.search.includes('_upd=') || window.location.search.includes('force_update='))) {
@@ -3387,6 +3449,9 @@
 
             navigator.serviceWorker.addEventListener('controllerchange', () => {
                 if (!hadControllerAtBoot || isReloadingForSw) return;
+                // Không tự reload làm mất dữ liệu khi đang mở camera / quét hóa đơn / nhập thu chi
+                const busyWithModal = !!document.querySelector('#invoiceScanModal.active, #inAppCameraModal.active, #cameraPermissionModal.active, #txModal.active');
+                if (busyWithModal || window.__pendingMediaPickerReturn || window.InvoiceScanner?.isScanning) return;
                 const swGuardKey = 'sothuchi_sw_reloaded_' + window.CURRENT_APP_VERSION;
                 if (sessionStorage.getItem(swGuardKey) === '1') return;
                 sessionStorage.setItem(swGuardKey, '1');

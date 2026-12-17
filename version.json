@@ -1,9 +1,12 @@
 {
-  "version": "1.8.7",
-  "build": 187,
+  "version": "1.8.8",
+  "build": 188,
   "name": "Sổ Thu Chi",
-  "updatedAt": "2026-12-17T11:10:00+07:00",
+  "updatedAt": "2026-12-17T12:15:00+07:00",
   "features": [
+    "Camera chụp hóa đơn trực tiếp ngay trong app (#inAppCameraModal) chống Android kill/reload tab về màn hình chính",
+    "Tự xóa siêu dữ liệu EXIF/vị trí khỏi mọi ảnh hóa đơn, yêu cầu xác nhận gửi AI và nén về 1600px JPEG",
+    "Bổ sung trang Chính sách quyền riêng tư (/privacy), Điều khoản (/terms), CSP & header bảo mật trong _headers",
     "Thông báo thiếu API Key 2 dòng gọn (Chưa có API Key + nút Cài ngay màu xanh mở thẳng hộp nhập Key)",
     "Gỡ bỏ toàn bộ nhãn QuickPick thừa trên giao diện Quét Hóa Đơn & Bill AI",
     "Thiết kế lại menu tài khoản gọn chuyên nghiệp (Share, Logs, Alert tự set nhiều giờ, API KEY, Record Draft, Excel, Backup/Restore, Install App)",
