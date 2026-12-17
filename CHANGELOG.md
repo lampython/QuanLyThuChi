@@ -1,5 +1,8 @@
 # CHANGELOG — Sổ Thu Chi Thông Minh
 
+## 2026-12-17 (v1.8.9)
+- Bổ sung dòng hiển thị phiên bản phần mềm (`v1.8.9`, đồng bộ động theo `CURRENT_APP_VERSION`) vào bên trong Menu Tài khoản (`#settingsMenuPopup`) và chân Modal Đăng nhập/Đăng ký (`#authModal`) để kiểm tra nhanh phiên bản đang chạy mà vẫn giữ sạch giao diện ngoài.
+
 ## 2026-12-17 (v1.8.8)
 - Khắc phục lỗi chụp ảnh trên điện thoại tự thoát về màn hình chính: tích hợp Camera chụp hóa đơn trực tiếp ngay trong ứng dụng (`#inAppCameraModal` via `getUserMedia`) để không bị Android/PWA kill tab khi mở app Camera hệ thống.
 - Tự động vẽ lại qua Canvas để xóa sạch siêu dữ liệu EXIF/vị trí & nén gọn ảnh hóa đơn về tối đa `1600px` (`JPEG 0.88`), thêm xác nhận đồng ý trước lần gửi đầu tiên tới Google Gemini, chặn SW tự reload giữa chừng khi đang thao tác Camera/Quét bill.
